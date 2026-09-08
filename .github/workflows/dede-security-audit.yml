@@ -1,0 +1,74 @@
+name: Audit securite DeDeFIA
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  dede-security-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    # Ne s execute que si les 3 secrets sont configures dans le depot GitHub.
+    if: >-
+      ${{ secrets.DEDE_API_URL != '' &&
+          secrets.DEDE_PLATFORM_ID != '' &&
+          secrets.DEDE_CI_TOKEN != '' }}
+    steps:
+      - name: Lancer l audit CI
+        id: start
+        env:
+          DEDE_API_URL: ${{ secrets.DEDE_API_URL }}
+          DEDE_PLATFORM_ID: ${{ secrets.DEDE_PLATFORM_ID }}
+          DEDE_CI_TOKEN: ${{ secrets.DEDE_CI_TOKEN }}
+        run: |
+          set -euo pipefail
+          response=$(curl -sf -X POST "${DEDE_API_URL%/}/audits/ci/${DEDE_PLATFORM_ID}" \
+            -H "Authorization: Bearer ${DEDE_CI_TOKEN}" \
+            -H "Content-Type: application/json" \
+            -d '{"engine":"scanners"}')
+          echo "$response"
+          audit_id=$(echo "$response" | python3 -c "import json,sys; print(json.load(sys.stdin)['audit_id'])")
+          echo "audit_id=${audit_id}" >> "$GITHUB_OUTPUT"
+
+      - name: Attendre le resultat et verifier les seuils
+        env:
+          DEDE_API_URL: ${{ secrets.DEDE_API_URL }}
+          DEDE_CI_TOKEN: ${{ secrets.DEDE_CI_TOKEN }}
+          AUDIT_ID: ${{ steps.start.outputs.audit_id }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 120); do
+            payload=$(curl -sf "${DEDE_API_URL%/}/audits/ci/${AUDIT_ID}" \
+              -H "Authorization: Bearer ${DEDE_CI_TOKEN}")
+            echo "$payload"
+            pending=$(echo "$payload" | python3 -c "import json,sys; print(json.load(sys.stdin).get('pending', False))")
+            if [ "$pending" = "True" ] || [ "$pending" = "true" ]; then
+              sleep 60
+              continue
+            fi
+            passed=$(echo "$payload" | python3 -c "import json,sys; print(json.load(sys.stdin).get('passed', False))")
+            if [ "$passed" = "True" ] || [ "$passed" = "true" ]; then
+              echo "Audit CI reussi."
+              exit 0
+            fi
+            echo "Audit CI echoue."
+            exit 1
+          done
+          echo "Timeout : l audit n a pas termine dans le delai imparti."
+          exit 1
+
+  ci-skipped-notice:
+    runs-on: ubuntu-latest
+    if: >-
+      ${{ secrets.DEDE_API_URL == '' ||
+          secrets.DEDE_PLATFORM_ID == '' ||
+          secrets.DEDE_CI_TOKEN == '' }}
+    steps:
+      - name: CI DeDeFIA inactif
+        run: |
+          echo "Audit CI ignore : secrets GitHub non configures."
+          echo "Configurez DEDE_API_URL, DEDE_PLATFORM_ID et DEDE_CI_TOKEN"
+          echo "ou lancez : ./scripts/setup_github_ci_secrets.sh"

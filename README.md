@@ -197,6 +197,18 @@ Un guide interactif (OnboardingTour) accompagne la première utilisation du tabl
 | [application/agent-service/README.md](application/agent-service/README.md) | Microservice agents IA |
 | [docs/modele-ia.md](docs/modele-ia.md) | Modèles IA et paramètres |
 
+### Intégration CI GitHub Actions
+
+L'audit CI est **optionnel** : sans secrets configurés, le workflow s'ignore sans échec.
+
+Quand votre API est déployée en ligne :
+
+```bash
+./scripts/setup_github_ci_secrets.sh https://votre-api.example.com 1 votre_jeton_ci
+```
+
+Secrets requis : `DEDE_API_URL`, `DEDE_PLATFORM_ID`, `DEDE_CI_TOKEN` (jeton généré dans l'interface DeDeFIA, plateforme vérifiée).
+
 ---
 
 ## Licence
