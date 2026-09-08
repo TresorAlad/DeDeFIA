@@ -52,7 +52,7 @@ CATEGORIES = [
 CATEGORY_SOURCE = {
     "Configuration": "nuclei",
     "Gestion des accès": "nuclei",
-    "Exposition réseau": "amass",
+    "Exposition réseau": "ports",
     "Sécurité Web": "headers",
     "Protection des données": "ssl",
 }
@@ -62,6 +62,8 @@ def _tool_findings(scan_json: dict[str, Any], tool: str) -> list[dict[str, Any]]
     if tool == "ssl":
         ssl = scan_json.get("ssl") or {}
         value = ssl.get("findings", []) if isinstance(ssl, dict) else []
+    elif tool == "ports":
+        value = scan_json.get("open_ports") or []
     else:
         value = scan_json.get(tool) or []
     if not isinstance(value, list):
@@ -85,6 +87,8 @@ def _tool_succeeded(findings: list[dict[str, Any]]) -> bool:
 def _category_for(finding: dict[str, Any]) -> str:
     ftype = (finding.get("type") or "").lower()
     source = (finding.get("source") or "").lower()
+    if ftype in {"open_port", "obsolete_service"} or source == "naabu":
+        return "Exposition réseau"
     if ftype == "subdomain" or source == "amass":
         return "Exposition réseau"
     if source == "sslyze" or ftype in {"weak_protocol", "certificate_info"}:
@@ -108,12 +112,13 @@ def compute_score(scan_json: dict[str, Any]) -> dict[str, Any]:
     targets = scan_json.get("targets_scanned")
     globally_blocked = isinstance(targets, list) and not targets
 
-    tools = ("amass", "nuclei", "headers", "ssl")
+    tools = ("amass", "nuclei", "headers", "ssl", "ports")
     findings_by_tool = {tool: _tool_findings(scan_json, tool) for tool in tools}
     tool_ok = {
         tool: (not globally_blocked) and _tool_succeeded(items)
         for tool, items in findings_by_tool.items()
     }
+    exposure_ok = tool_ok.get("amass", False) or tool_ok.get("ports", False)
 
     # Sonde de disponibilité : le module en-têtes tente une vraie connexion
     # HTTP(S). S'il échoue, la cible web est injoignable et un résultat nuclei
@@ -126,10 +131,14 @@ def compute_score(scan_json: dict[str, Any]) -> dict[str, Any]:
         tool_ok["nuclei"] = False
 
     # Une catégorie démarre à 100 uniquement si son outil a pu travailler.
-    scores: dict[str, float | None] = {
-        category: (100.0 if tool_ok.get(CATEGORY_SOURCE[category], False) else None)
-        for category in CATEGORIES
-    }
+    scores: dict[str, float | None] = {}
+    for category in CATEGORIES:
+        source = CATEGORY_SOURCE[category]
+        if category == "Exposition réseau":
+            ok = exposure_ok
+        else:
+            ok = tool_ok.get(source, False)
+        scores[category] = 100.0 if ok else None
 
     worst_severity: str | None = None
     # Pire sévérité rencontrée dans chaque catégorie, pour lui appliquer le
@@ -148,7 +157,8 @@ def compute_score(scan_json: dict[str, Any]) -> dict[str, Any]:
             category = _category_for(finding)
             if category not in scores:
                 continue
-            # Un résultat exploitable prouve que la catégorie a bien été analysée.
+            if scores[category] is None and category == "Exposition réseau" and exposure_ok:
+                scores[category] = 100.0
             if scores[category] is None:
                 scores[category] = 100.0
             scores[category] = max(0.0, scores[category] - SEVERITY_PENALTY.get(severity, 0.0))
@@ -163,6 +173,13 @@ def compute_score(scan_json: dict[str, Any]) -> dict[str, Any]:
             scores["Exposition réseau"] = max(0.0, scores["Exposition réseau"] - 15)
         elif subdomains > 10:
             scores["Exposition réseau"] = max(0.0, scores["Exposition réseau"] - 8)
+        sensitive_ports = sum(
+            1
+            for f in findings_by_tool["ports"]
+            if f.get("type") == "obsolete_service" and not _is_failure(f)
+        )
+        if sensitive_ports:
+            scores["Exposition réseau"] = max(0.0, scores["Exposition réseau"] - (12 * sensitive_ports))
 
     # Plafond de sévérité appliqué à la catégorie porteuse de la faille : une
     # catégorie où subsiste un risque grave ne peut pas afficher un bon score,

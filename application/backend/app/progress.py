@@ -8,12 +8,15 @@ from typing import Any
 PROGRESS_STEPS: list[dict[str, str]] = [
     {"key": "queued", "label": "Reçu"},
     {"key": "surface", "label": "Surface DNS"},
-    {"key": "nuclei", "label": "Vulnérabilités"},
+    {"key": "ports", "label": "Ports reseau"},
+    {"key": "httpx", "label": "Verification web"},
+    {"key": "nuclei", "label": "Vulnerabilites"},
     {"key": "ssl", "label": "SSL / TLS"},
-    {"key": "headers", "label": "En-têtes HTTP"},
+    {"key": "headers", "label": "En-tetes HTTP"},
+    {"key": "paths", "label": "Chemins sensibles"},
     {"key": "score", "label": "Score"},
     {"key": "ai", "label": "Analyse IA"},
-    {"key": "done", "label": "Terminé"},
+    {"key": "done", "label": "Termine"},
 ]
 
 # Étapes du moteur dede-agent (audit par agents IA).

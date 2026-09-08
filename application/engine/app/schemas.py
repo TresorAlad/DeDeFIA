@@ -11,6 +11,7 @@ class ScanCreate(BaseModel):
     audit_id: int
     domain: str
     url: str
+    scan_profile: str = "standard"
 
 
 class ScanAccepted(BaseModel):

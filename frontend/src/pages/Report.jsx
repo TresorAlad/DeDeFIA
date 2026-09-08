@@ -519,6 +519,36 @@ export default function Report() {
 
               <CompliancePanel auditId={auditId} completed={completed} />
 
+              {(report.open_ports || []).length > 0 && (
+                <Section title="Ports ouverts" subtitle="Services detectes avant filtrage web" icon="radar">
+                  <ul className="flex flex-wrap gap-base">
+                    {(report.open_ports || []).map((item, index) => (
+                      <li
+                        key={`${item.host}-${item.port}-${index}`}
+                        className="rounded border border-outline-variant/30 bg-surface-container-lowest px-sm py-base font-data-mono text-[12px]"
+                      >
+                        {item.host}:{item.port}
+                        {item.type === "obsolete_service" ? " (sensible)" : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </Section>
+              )}
+
+              {(report.web_targets || []).length > 0 && (
+                <Section title="Cibles web actives" subtitle="Services HTTP/HTTPS confirmes par httpx" icon="http">
+                  <ul className="space-y-xs">
+                    {(report.web_targets || []).map((target, index) => (
+                      <li key={index} className="font-data-mono text-[12px] text-on-surface-variant">
+                        {target.url}
+                        {target.status_code ? ` (${target.status_code})` : ""}
+                        {target.title ? ` - ${target.title}` : ""}
+                      </li>
+                    ))}
+                  </ul>
+                </Section>
+              )}
+
               <AuditDiffPanel auditId={auditId} completed={completed} />
 
               {(report.surface_hosts || []).length > 0 && (

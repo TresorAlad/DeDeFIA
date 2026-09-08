@@ -12,8 +12,11 @@ const CIRCUMFERENCE = 283;
 // Les cles heritees couvrent les audits enregistres avant le renommage.
 const MODULE_META = {
   queued: { icon: "inbox", caption: "Réception de la demande" },
-  surface: { icon: "dns", caption: "Cartographie de la surface exposée" },
-  nuclei: { icon: "radar", caption: "Recherche de vulnérabilités" },
+  surface: { icon: "dns", caption: "Cartographie de la surface exposee" },
+  ports: { icon: "radar", caption: "Scan des ports ouverts" },
+  httpx: { icon: "http", caption: "Verification des services web actifs" },
+  paths: { icon: "scanner", caption: "Recherche de chemins sensibles" },
+  nuclei: { icon: "radar", caption: "Recherche de vulnerabilites" },
   ssl: { icon: "lock", caption: "Analyse de la configuration TLS" },
   headers: { icon: "http", caption: "Contrôle des en-têtes de sécurité" },
   score: { icon: "speed", caption: "Calcul du score" },

@@ -29,8 +29,8 @@ from app.schemas import (
 router = APIRouter(prefix="/v1", tags=["scan"])
 
 
-def _run_scan_job(job_id: str, domain: str, url: str) -> None:
-    """Exécute l'orchestrateur dans un thread dédié."""
+def _run_scan_job(job_id: str, domain: str, url: str, scan_profile: str = "standard") -> None:
+    """Execute l'orchestrateur dans un thread dedie."""
     from scanners.orchestrator import run_all
 
     def on_progress(step: str, detail: str | None = None) -> None:
@@ -44,8 +44,13 @@ def _run_scan_job(job_id: str, domain: str, url: str) -> None:
 
     try:
         assert_not_cancelled(job_id)
-        update_job(job_id, status="running", progress_step="surface", progress_detail="Démarrage")
-        raw = run_all(domain=domain, url=url, on_progress=on_progress)
+        update_job(job_id, status="running", progress_step="surface", progress_detail="Demarrage")
+        raw = run_all(
+            domain=domain,
+            url=url,
+            on_progress=on_progress,
+            scan_profile=scan_profile,
+        )
         assert_not_cancelled(job_id)
         update_job(
             job_id,
@@ -84,7 +89,7 @@ async def start_scan(payload: ScanCreate) -> ScanAccepted:
     job_id = create_job(payload.audit_id, payload.domain, payload.url)
     thread = threading.Thread(
         target=_run_scan_job,
-        args=(job_id, payload.domain.strip(), payload.url.strip()),
+        args=(job_id, payload.domain.strip(), payload.url.strip(), payload.scan_profile),
         name=f"dede-scan-{job_id[:8]}",
         daemon=True,
     )

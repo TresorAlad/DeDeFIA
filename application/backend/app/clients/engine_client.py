@@ -47,11 +47,16 @@ class EngineClient:
             response.raise_for_status()
             return response.json()
 
-    def start_scan(self, audit_id: int, domain: str, url: str) -> str:
+    def start_scan(self, audit_id: int, domain: str, url: str, scan_profile: str = "standard") -> str:
         with self._client(timeout=30.0) as client:
             response = client.post(
                 "/v1/scans",
-                json={"audit_id": audit_id, "domain": domain, "url": url},
+                json={
+                    "audit_id": audit_id,
+                    "domain": domain,
+                    "url": url,
+                    "scan_profile": scan_profile,
+                },
             )
             if response.status_code >= 400:
                 raise EngineError(
