@@ -14,6 +14,7 @@ from app.db import get_db, get_db_ro
 from app.models import Audit, Platform
 from app.schemas import (
     AuditDiffOut,
+    ComplianceOut,
     CorrectionTrackingUpdate,
     PolicyOut,
     PublicBadgeOut,
@@ -21,6 +22,7 @@ from app.schemas import (
     ShareResponse,
 )
 from app.services.audit_diff import compute_audit_diff
+from app.services.compliance_mapper import compute_compliance
 from app.services.correction_tracking import normalize_tracking, upsert_tracking_item
 from app.services.pdf_report import build_report_pdf
 from app.services.policy_generator import generate_pssi_markdown
@@ -365,6 +367,36 @@ async def get_report_policy(
         domain=audit.platform.domain,
         score=score_val,
         pssi_markdown=pssi_md,
+    )
+
+
+@router.get("/{audit_id}/compliance", response_model=ComplianceOut)
+@router.get("/{audit_id}/conformite", response_model=ComplianceOut)
+async def get_report_compliance(
+    audit_id: int,
+    db: AsyncSession = Depends(get_db_ro),
+    user_id: int = Depends(get_current_user_id),
+):
+    """Cartographie CDP, RGPD et BCEAO a partir des findings de l'audit."""
+    audit = await _load_audit(audit_id, db, user_id)
+    if audit.status != "completed" or audit.scan_result is None:
+        raise HTTPException(
+            status_code=400,
+            detail="L'audit doit etre termine pour evaluer la conformite",
+        )
+
+    payload = await run_in_threadpool(_build_report_payload, audit)
+    findings = payload.get("findings") or []
+    result = compute_compliance(findings)
+
+    return ComplianceOut(
+        audit_id=audit.id,
+        platform_name=audit.platform.name,
+        domain=audit.platform.domain,
+        compliance_score=result["compliance_score"],
+        compliance_level=result["compliance_level"],
+        total_gaps=result["total_gaps"],
+        frameworks=result["frameworks"],
     )
 
 

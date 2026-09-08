@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from app.models import Audit
 from app.services.audit_alerts import compare_audits
+from app.services.drift_detector import detect_drift
 from app.services.audit_findings import (
     CATEGORY_LABELS,
     extract_findings,
@@ -41,6 +42,7 @@ def compute_audit_diff(current: Audit, previous: Audit | None) -> dict:
             "fixed_findings": [],
             "category_changes": [],
             "alert_summary": [],
+            "drift_signals": [],
         }
 
     prev_findings = extract_findings(previous)
@@ -86,4 +88,5 @@ def compute_audit_diff(current: Audit, previous: Audit | None) -> dict:
         "fixed_findings": fixed_findings,
         "category_changes": category_changes,
         "alert_summary": compare_audits(current, previous),
+        "drift_signals": detect_drift(current, previous),
     }

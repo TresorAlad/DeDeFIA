@@ -9,6 +9,7 @@ import Icon from "../components/Icon";
 import PageHeader from "../components/PageHeader";
 import RiskList from "../components/RiskList";
 import AuditDiffPanel from "../components/AuditDiffPanel";
+import CompliancePanel from "../components/CompliancePanel";
 import CorrectionTrackingRow, { getTrackingItem } from "../components/CorrectionTrackingRow";
 import ScoreGauge from "../components/ScoreGauge";
 import StatusBadge from "../components/StatusBadge";
@@ -112,6 +113,7 @@ export default function Report() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
+  const [downloadingPolicy, setDownloadingPolicy] = useState(false);
   const [reanalyzing, setReanalyzing] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
@@ -173,6 +175,27 @@ export default function Report() {
       setError(err.message);
     } finally {
       setDownloading(false);
+    }
+  }
+
+  async function handleDownloadPolicy() {
+    setDownloadingPolicy(true);
+    setError("");
+    try {
+      const data = await api(`/reports/${auditId}/policy`);
+      const blob = new Blob([data.pssi_markdown || ""], { type: "text/markdown;charset=utf-8" });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `ƉeƉeFIA-PSSI-AUD-${String(auditId).padStart(4, "0")}.md`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDownloadingPolicy(false);
     }
   }
 
@@ -318,6 +341,16 @@ export default function Report() {
             >
               <Icon name="download" size={16} />
               {downloading ? "Génération..." : "PDF"}
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadPolicy}
+              disabled={downloadingPolicy || !completed}
+              className="btn-ghost"
+              title="Politique de Sécurité des Systèmes d'Information (PSSI)"
+            >
+              <Icon name="description" size={16} />
+              {downloadingPolicy ? "Export..." : "PSSI"}
             </button>
             <button
               type="button"
@@ -483,6 +516,8 @@ export default function Report() {
                   title="Score de l'audit"
                 />
               </div>
+
+              <CompliancePanel auditId={auditId} completed={completed} />
 
               <AuditDiffPanel auditId={auditId} completed={completed} />
 

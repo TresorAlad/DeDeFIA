@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import AppShell from "../components/AppShell";
 import Icon from "../components/Icon";
+import OnboardingTour, { OnboardingTourLauncher, useTourDismissed } from "../components/OnboardingTour";
 import PageHeader from "../components/PageHeader";
 import ScoreGauge from "../components/ScoreGauge";
+import ScoreHistoryChart from "../components/ScoreHistoryChart";
 import StatCard from "../components/StatCard";
 import StatusBadge from "../components/StatusBadge";
 import { CardSkeleton } from "../components/Skeleton";
@@ -86,8 +88,39 @@ export default function Dashboard() {
   const [platforms, setPlatforms] = useState([]);
   const [audits, setAudits] = useState([]);
   const [latestReport, setLatestReport] = useState(null);
+  const [historique, setHistorique] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [tourOpen, setTourOpen] = useState(false);
+  const { dismissed } = useTourDismissed();
+
+  useEffect(() => {
+    if (!dismissed) {
+      const timer = setTimeout(() => setTourOpen(true), 600);
+      return () => clearTimeout(timer);
+    }
+    return undefined;
+  }, [dismissed]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadHistory() {
+      setHistoryLoading(true);
+      try {
+        const data = await api("/statistiques/historique");
+        if (active) setHistorique(data?.historique || []);
+      } catch {
+        if (active) setHistorique([]);
+      } finally {
+        if (active) setHistoryLoading(false);
+      }
+    }
+    loadHistory();
+    return () => {
+      active = false;
+    };
+  }, [audits.length]);
 
   useEffect(() => {
     let active = true;
@@ -148,6 +181,7 @@ export default function Dashboard() {
         subtitle="Posture de sécurité et état de vos plateformes en temps réel."
         actions={
           <div className="flex flex-wrap items-center gap-sm">
+            <OnboardingTourLauncher onOpen={() => setTourOpen(true)} />
             <div
               className={`chip ${
                 runningAudits.length
@@ -232,6 +266,10 @@ export default function Dashboard() {
                 isAgent={latestReport?.engine === "agents"}
               />
             </div>
+          </div>
+
+          <div className="col-span-12 mt-md">
+            <ScoreHistoryChart historique={historique} loading={historyLoading} />
           </div>
 
           <div className="col-span-12 mt-md">
@@ -414,6 +452,7 @@ export default function Dashboard() {
           </div>
         </>
       )}
+      <OnboardingTour open={tourOpen} onClose={() => setTourOpen(false)} />
     </AppShell>
   );
 }

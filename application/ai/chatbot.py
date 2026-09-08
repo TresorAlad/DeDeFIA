@@ -67,7 +67,7 @@ TOOLS = [
 ]
 
 
-SYSTEM_PROMPT = """Tu es l'assistant conversationnel de ƉEƉE.
+SYSTEM_PROMPT = """Tu es l'assistant conversationnel de ƉeƉeFIA.
 
 Règles de réponse (obligatoires) :
 - Français clair, net et précis.

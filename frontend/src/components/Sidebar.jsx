@@ -7,11 +7,11 @@ import { clearToken } from "../api/client";
 import { clearAuthUserCache, useAuthUser } from "../hooks/useAuthUser";
 
 const links = [
-  { to: "/launch", label: "Lancer un audit", icon: "play_arrow" },
-  { to: "/dashboard", label: "Tableau de bord", icon: "dashboard" },
-  { to: "/platforms", label: "Plateformes", icon: "inventory_2" },
-  { to: "/reports", label: "Rapports", icon: "assessment" },
-  { to: "/profile", label: "Profil", icon: "settings" },
+  { to: "/launch", label: "Lancer un audit", icon: "play_arrow", tour: "launch" },
+  { to: "/dashboard", label: "Tableau de bord", icon: "dashboard", tour: "dashboard" },
+  { to: "/platforms", label: "Plateformes", icon: "inventory_2", tour: "platforms" },
+  { to: "/reports", label: "Rapports", icon: "assessment", tour: "reports" },
+  { to: "/profile", label: "Profil", icon: "settings", tour: null },
 ];
 
 export default function Sidebar() {
@@ -60,6 +60,7 @@ export default function Sidebar() {
             <Link
               key={link.to}
               to={link.to}
+              data-tour={link.tour || undefined}
               className={
                 active
                   ? "flex items-center gap-sm rounded border-r-2 border-primary bg-primary/5 px-sm py-base font-bold text-primary transition-all duration-200 ease-in-out"

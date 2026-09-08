@@ -24,6 +24,20 @@ function formatAuditOption(audit) {
   return `AUD-${String(audit.id).padStart(4, "0")} · ${date} · ${score}`;
 }
 
+function driftSeverityStyle(severity) {
+  if (severity === "high") return "border-critical/30 bg-critical/10 text-critical";
+  if (severity === "medium") return "border-warning/30 bg-warning/10 text-warning";
+  return "border-outline-variant/30 bg-surface-variant/30 text-on-surface-variant";
+}
+
+function driftIcon(type) {
+  if (type === "new_subdomain") return "dns";
+  if (type === "score_drop") return "trending_down";
+  if (type === "score_improvement") return "trending_up";
+  if (type === "ssl_drift") return "lock";
+  return "info";
+}
+
 function deltaTone(delta) {
   if (delta == null) return themeColor("outline-variant");
   if (delta > 0) return themeColor("success");
@@ -218,6 +232,40 @@ export default function AuditDiffPanel({ auditId, completed }) {
                 </h3>
                 <CategoryDiffTable changes={diff.category_changes} />
               </div>
+
+              {(diff.drift_signals?.length > 0 || diff.alert_summary?.length > 0) && (
+                <div>
+                  <h3 className="mb-sm flex items-center gap-base font-headline-sm text-primary" style={{ fontSize: "18px" }}>
+                    <Icon name="radar" size={18} />
+                    Signaux de dérive
+                  </h3>
+                  <ul className="space-y-xs">
+                    {(diff.drift_signals || []).map((signal, index) => (
+                      <li
+                        key={`drift-${signal.type}-${index}`}
+                        className={`flex items-start gap-sm rounded border px-sm py-base ${driftSeverityStyle(signal.severity)}`}
+                      >
+                        <Icon name={driftIcon(signal.type)} size={18} className="mt-0.5 shrink-0" />
+                        <div>
+                          <p className="font-medium">{signal.title}</p>
+                          {signal.detail && (
+                            <p className="mt-xs font-data-mono text-[11px] opacity-90">{signal.detail}</p>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                    {(diff.alert_summary || []).map((alert, index) => (
+                      <li
+                        key={`alert-${index}`}
+                        className="flex items-start gap-sm rounded border border-outline-variant/30 bg-surface-container-low px-sm py-base text-on-surface-variant"
+                      >
+                        <Icon name="notifications" size={18} className="mt-0.5 shrink-0" />
+                        <p className="font-data-mono text-[12px]">{alert}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               <div className="grid gap-md lg:grid-cols-2">
                 <div>

@@ -215,6 +215,13 @@ class CategoryChangeOut(BaseModel):
     delta: float | None = None
 
 
+class DriftSignalOut(BaseModel):
+    type: str
+    severity: str
+    title: str
+    detail: str = ""
+
+
 class AuditDiffOut(BaseModel):
     current_audit_id: int
     previous_audit_id: int | None = None
@@ -228,6 +235,7 @@ class AuditDiffOut(BaseModel):
     fixed_findings: list[Any] = []
     category_changes: list[CategoryChangeOut] = []
     alert_summary: list[str] = []
+    drift_signals: list[DriftSignalOut] = []
     comparable_audits: list[ComparableAuditOut] = []
 
 
@@ -303,6 +311,34 @@ class PolicyOut(BaseModel):
     domain: str
     score: float
     pssi_markdown: str
+
+
+class ComplianceGapOut(BaseModel):
+    framework: str
+    framework_name: str
+    theme: str
+    article: str
+    severity: str
+    title: str
+    description: str = ""
+
+
+class ComplianceFrameworkOut(BaseModel):
+    code: str
+    name: str
+    score: float
+    gaps_count: int
+    gaps: list[ComplianceGapOut] = []
+
+
+class ComplianceOut(BaseModel):
+    audit_id: int
+    platform_name: str
+    domain: str
+    compliance_score: float
+    compliance_level: str
+    total_gaps: int
+    frameworks: list[ComplianceFrameworkOut] = []
 
 
 class DashboardStatsOut(BaseModel):

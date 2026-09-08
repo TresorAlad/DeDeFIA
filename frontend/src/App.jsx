@@ -8,6 +8,7 @@ import Platforms from "./pages/Platforms";
 import AddPlatform from "./pages/AddPlatform";
 import Reports from "./pages/Reports";
 import Report from "./pages/Report";
+import Welcome from "./pages/Welcome";
 import Chatbot from "./pages/Chatbot";
 import Profile from "./pages/Profile";
 import PublicBadge from "./pages/PublicBadge";
@@ -38,6 +39,14 @@ export default function App() {
       <Route path="/confidentialite" element={<Confidentialite />} />
       <Route path="/public/reports/:token" element={<PublicReport />} />
       <Route path="/public/badge/:token" element={<PublicBadge />} />
+      <Route
+        path="/welcome"
+        element={
+          <PrivateRoute>
+            <Welcome />
+          </PrivateRoute>
+        }
+      />
       <Route
         path="/dashboard"
         element={
