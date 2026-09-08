@@ -1,0 +1,18 @@
+# Contexte d'image = racine du dépôt DeDeFIA (backend, engine, frontend).
+# On n'envoie au démon Docker que le strict nécessaire : pas de node_modules,
+# pas de .venv, pas de secrets (.env), pas de .git.
+**/.git
+**/.venv
+**/node_modules
+**/__pycache__
+**/*.pyc
+**/.next
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.env
+**/.env.*
+*.log
+**/*.log
+dist
+frontend/dist

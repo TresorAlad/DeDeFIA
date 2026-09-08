@@ -1,0 +1,43 @@
+# Environnement / secrets (ne jamais committer)
+.env
+.env.*
+*.env
+!.env.example
+!**/.env.example
+
+# Clés SSH / certificats
+*.pem
+*.key
+
+# Python & Bases locales
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
+Thumbs.db
+
+# Sorties de scan locales
+scanners/output/
+*.jsonl
+.amass/
+.nuclei/
+
+# Clés / config Amass (ne pas committer)
+scanners/amass/datasources.yaml
+scanners/amass/.env
+scanners/amass/session-*.log

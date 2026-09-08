@@ -1,0 +1,20 @@
+# Backend API (FastAPI) + worker RQ — même image, commandes différentes.
+# Contexte de build : racine du dépôt DeDeFIA (docker compose s'en charge).
+FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+WORKDIR /srv/backend
+
+COPY application/backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY application/backend/app ./app
+
+EXPOSE 8000
+
+# Par défaut : serveur API. Le service `worker` du compose surcharge la commande
+# avec `rq worker audits`.
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

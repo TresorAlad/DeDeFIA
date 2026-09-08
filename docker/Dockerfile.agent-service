@@ -1,0 +1,72 @@
+# Microservice agent-service : orchestre le CLI dede-agent (équipe d'agents IA).
+#
+# Deploiement autonome - ce service n'est PAS dans la stack docker du core.
+# dede-agent se connecte au core via DEDE_AGENT_URL / DEDE_AGENT_TOKEN.
+#
+# Construire depuis la racine du depot DeDeFIA :
+#
+#   docker build -f docker/Dockerfile.agent-service -t dede-agent-service .
+#
+# Lancer :
+#
+#   docker run --rm -p 8002:8002 \
+#     -v /var/run/docker.sock:/var/run/docker.sock \
+#     -v agent-runs:/workspace \
+#     --env-file .env.docker.dede-agent.example \
+#     dede-agent-service
+#
+# Le package dede est copié tel quel (pas de wheel) : cela évite le hook de
+# build hatchling qui compile le binaire Go du TUI, inutile en mode
+# --non-interactive. On installe directement ses dépendances runtime.
+
+# ---- Stage 1 : runtime dede-agent (package + dépendances LLM/outils) ----
+FROM python:3.12-slim AS dede-runtime
+
+ENV PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/opt/dede
+
+WORKDIR /opt/dede
+
+COPY dede/dede ./dede
+
+# Dépendances de [project].dependencies du pyproject.toml de dede-agent.
+RUN pip install --no-cache-dir \
+      "openai-agents[litellm]>=0.19.0,<0.20" \
+      "openai>=2.45.0,<3" \
+      "litellm" \
+      "pydantic>=2.11.3" \
+      "pydantic-settings>=2.13.0" \
+      "rich" \
+      "docker>=7.1.0" \
+      "requests>=2.32.0" \
+      "cvss>=3.2" \
+      "caido-sdk-client>=0.2.0" \
+      "reportlab>=4.0" \
+      "pypdf>=5.0" \
+      "cryptography>=48.0.1,<49" \
+      "pyyaml>=6.0"
+
+# ---- Stage 2 : microservice agent-service ----
+FROM dede-runtime
+
+# Le CLI est lancé avec l'interpréteur de cette image ; les runs sont écrits
+# dans /workspace/dede_runs (volume nommé agent-runs, persistant).
+ENV DEDE_AGENT_PYTHON=/usr/local/bin/python \
+    DEDE_WORKSPACE=/workspace
+
+WORKDIR /srv/agent-service
+
+# Uniquement ce qui manque : pydantic/pydantic-settings sont déjà installés au
+# stage 1 dans les versions exigées par dede-agent (>=2.11.3 / >=2.13.0) — les
+# pins du requirements.txt de l'agent-service (2.10.2 / 2.6.1) les downgraderaient.
+RUN pip install --no-cache-dir \
+      "fastapi==0.141.1" \
+      "uvicorn[standard]==0.35.0"
+
+COPY application/agent-service/app ./app
+
+EXPOSE 8002
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8002"]

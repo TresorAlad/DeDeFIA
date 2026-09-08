@@ -1,0 +1,99 @@
+# =============================================================================
+# DEDE CORE — stack complète en une commande
+#
+#   cp .env.docker.example .env   # une seule fois (ou : ./docker-up.sh)
+#   docker compose up -d --build
+#
+# Services : redis, backend (API :8000), worker (RQ), engine (scanners :8001),
+# frontend (dashboard :5173).
+#
+# ┌────────────────────────────────────────────────────────────────────────────┐
+# │  NOTE ARCHITECTURE : dede-agent est DÉPLOYÉ SÉPARÉMENT (hors de cette    │
+# │  stack) et connecté au core par URL. Le wrapper agent-service (HTTP)     │
+# │  reste dans le repo (application/agent-service + docker/Dockerfile.      │
+# │  agent-service) pour être déployé sur une autre machine/hôte, puis       │
+# │  branché ici via DEDE_AGENT_URL / DEDE_AGENT_TOKEN.                      │
+# └────────────────────────────────────────────────────────────────────────────┘
+# =============================================================================
+name: dedefia
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+
+  backend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+    # Permet à DEDE_AGENT_URL=http://host.docker.internal:8002 d'atteindre une
+    # instance dede-agent déployée sur l'hôte (Linux, sinon Docker Desktop).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - db-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    command: rq worker audits --url ${REDIS_URL:-redis://redis:6379/0}
+    depends_on:
+      - redis
+      - backend
+    # Idem backend : le worker appelle aussi l'instance dede-agent.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - db-data:/data
+
+  engine:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.engine
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8001
+    ports:
+      - "8001:8001"
+    depends_on:
+      - redis
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  redis-data:
+  db-data:
