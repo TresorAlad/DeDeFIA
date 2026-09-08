@@ -129,7 +129,20 @@ class PlatformOut(BaseModel):
     ci_min_score: int = 70
     ci_block_critical: bool = True
 
+    baseline_audit_id: int | None = None
+    webhook_url: str | None = None
+    alert_score_threshold: int | None = None
+    data_residency_zone: str | None = None
+
     model_config = {"from_attributes": True}
+
+
+class PlatformMonitoringUpdate(BaseModel):
+    baseline_audit_id: int | None = None
+    webhook_url: str | None = Field(default=None, max_length=512)
+    webhook_secret: str | None = Field(default=None, max_length=255)
+    alert_score_threshold: int | None = Field(default=None, ge=0, le=100)
+    data_residency_zone: str | None = Field(default=None, max_length=8)
 
 
 class PlatformCiSettingsUpdate(BaseModel):
@@ -153,15 +166,31 @@ class PlatformCiTokenStatus(BaseModel):
 
 class PlatformScheduleUpdate(BaseModel):
     schedule_enabled: bool | None = None
-    schedule_interval: Literal["weekly", "monthly"] | None = None
+    schedule_interval: Literal["daily", "weekly", "monthly"] | None = None
     schedule_engine: str | None = None
     alerts_enabled: bool | None = None
 
 
+class FindingOut(BaseModel):
+    id: str | None = None
+    type: str | None = None
+    title: str | None = None
+    severity: str | None = None
+    description: str | None = None
+    host: str | None = None
+    port: int | None = None
+    source: str | None = None
+    confidence: Literal["confirmed", "probable", "info"] | None = None
+    evidence: str | None = None
+    cve: list[str] = []
+    tags: list[str] = []
+
+
 class StartAuditRequest(BaseModel):
-    """Corps JSON du lancement d'audit (ex. {"engine": "scanners"})."""
+    """Corps JSON du lancement d'audit."""
 
     engine: str = "scanners"
+    scan_profile: Literal["quick", "standard", "deep"] = "standard"
 
 
 class CiAuditRequest(BaseModel):
@@ -257,6 +286,10 @@ class ReportOut(BaseModel):
     recommendations: list[Any] = []
     plan_correction: list[Any] = []
     surface_hosts: list[Any] = []
+    open_ports: list[Any] = []
+    web_targets: list[Any] = []
+    data_residency: dict[str, Any] | None = None
+    scan_profile: str | None = None
     progress: list[Any] = []
     created_at: datetime | None = None
     started_at: datetime | None = None
@@ -321,6 +354,8 @@ class ComplianceGapOut(BaseModel):
     severity: str
     title: str
     description: str = ""
+    remediation_priority: str = ""
+    estimated_effort: str = ""
 
 
 class ComplianceFrameworkOut(BaseModel):

@@ -31,6 +31,9 @@ def extract_findings(audit: Audit) -> list[dict]:
         if isinstance(value, list):
             collected.extend(f for f in value if isinstance(f, dict))
 
+    collected.extend(f for f in raw.get("open_ports") or [] if isinstance(f, dict))
+    collected.extend(f for f in raw.get("path_findings") or [] if isinstance(f, dict))
+
     ssl = raw.get("ssl")
     if isinstance(ssl, dict):
         collected.extend(f for f in ssl.get("findings", []) if isinstance(f, dict))

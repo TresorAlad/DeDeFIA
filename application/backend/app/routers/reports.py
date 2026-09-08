@@ -125,6 +125,25 @@ def _build_report_payload(audit: Audit) -> dict:
                 findings.extend(value)
             elif isinstance(value, dict) and value.get("findings"):
                 findings.extend(value["findings"])
+        findings.extend(raw.get("open_ports") or [])
+
+    from app.services.finding_confidence import enrich_findings_with_confidence
+    from app.services.finding_dedup import deduplicate_findings
+
+    open_ports = raw.get("open_ports") or []
+    findings = enrich_findings_with_confidence(deduplicate_findings(findings), open_ports=open_ports)
+
+    data_residency = None
+    if audit.platform and audit.platform.domain and engine != "agents":
+        try:
+            from app.services.data_residency import evaluate_residency
+
+            data_residency = evaluate_residency(
+                audit.platform.domain,
+                audit.platform.data_residency_zone,
+            )
+        except Exception:
+            data_residency = None
 
     coverage = None
     note = None
@@ -158,6 +177,10 @@ def _build_report_payload(audit: Audit) -> dict:
         ),
         "plan_correction": redact(analysis.get("plan_correction") or []),
         "surface_hosts": raw.get("surface_hosts") or [],
+        "open_ports": raw.get("open_ports") or [],
+        "web_targets": raw.get("web_targets") or [],
+        "data_residency": data_residency,
+        "scan_profile": getattr(audit, "scan_profile", None) or raw.get("scan_profile"),
         "progress": audit.progress_json or [],
         "created_at": audit.created_at,
         "started_at": audit.started_at,

@@ -42,6 +42,11 @@ export default function RiskList({ items = [] }) {
                   {item.title || item.type || "Risque"}
                 </p>
                 <StatusBadge value={severity} />
+                {item.confidence && (
+                  <span className="chip border-outline-variant/30 bg-surface-variant/30 text-on-surface-variant">
+                    {item.confidence}
+                  </span>
+                )}
               </div>
 
               {item.host && (
