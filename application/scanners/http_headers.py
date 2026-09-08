@@ -96,8 +96,59 @@ def analyze_headers(url: str) -> list[dict[str, Any]]:
                     "La version du serveur est visible, "
                     "ce qui facilite le ciblage d'attaques connues."
                 ),
-                "solution": "Masquer ou généraliser l'en-tête Server.",
+                "solution": "Masquer ou generaliser l'en-tete Server.",
                 "fix_command": "server_tokens off;",
+                "source": "http_headers",
+            }
+        )
+
+    cors = headers.get("Access-Control-Allow-Origin")
+    if cors == "*":
+        findings.append(
+            {
+                "type": "cors_misconfiguration",
+                "header": "Access-Control-Allow-Origin",
+                "title": "CORS permissif detecte",
+                "severity": "medium",
+                "risk": "Access-Control-Allow-Origin: * autorise des origines non fiables.",
+                "solution": "Restreindre CORS aux domaines de confiance.",
+                "source": "http_headers",
+            }
+        )
+
+    cookie_header = headers.get("Set-Cookie")
+    if cookie_header:
+        cookie_lower = cookie_header.lower()
+        if "secure" not in cookie_lower:
+            findings.append(
+                {
+                    "type": "insecure_cookie",
+                    "title": "Cookie sans attribut Secure",
+                    "severity": "medium",
+                    "risk": f"Cookie expose : {cookie_header[:80]}",
+                    "source": "http_headers",
+                }
+            )
+        if "httponly" not in cookie_lower:
+            findings.append(
+                {
+                    "type": "insecure_cookie",
+                    "title": "Cookie sans attribut HttpOnly",
+                    "severity": "low",
+                    "risk": f"Cookie accessible en JS : {cookie_header[:80]}",
+                    "source": "http_headers",
+                }
+            )
+
+    if "Permissions-Policy" not in headers and "Feature-Policy" not in headers:
+        findings.append(
+            {
+                "type": "missing_header",
+                "header": "Permissions-Policy",
+                "title": "En-tete manquant : Permissions-Policy",
+                "severity": "low",
+                "risk": "Les fonctionnalites navigateur ne sont pas restreintes explicitement.",
+                "solution": "Ajouter Permissions-Policy pour limiter camera, micro, geolocalisation.",
                 "source": "http_headers",
             }
         )

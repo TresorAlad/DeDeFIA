@@ -62,7 +62,14 @@ def _parse_nuclei_output(stdout: str) -> list[dict[str, Any]]:
     return findings
 
 
-def run_nuclei(url: str, timeout: int = 420) -> list[dict[str, Any]]:
+def run_nuclei(
+    url: str,
+    timeout: int = 420,
+    *,
+    tags: str | None = None,
+    rate_limit: int = 100,
+    concurrency: int = 25,
+) -> list[dict[str, Any]]:
     """
     Lance Nuclei sur l'URL cible avec un jeu de tags de vulnérabilités élargi.
 
@@ -93,7 +100,7 @@ def run_nuclei(url: str, timeout: int = 420) -> list[dict[str, Any]]:
         "-severity",
         "critical,high,medium,low,info",
         "-tags",
-        NUCLEI_TAGS,
+        tags or NUCLEI_TAGS,
         "-exclude-tags",
         "dos",
         "-disable-update-check",
@@ -102,9 +109,9 @@ def run_nuclei(url: str, timeout: int = 420) -> list[dict[str, Any]]:
         "-retries",
         "1",
         "-rate-limit",
-        "100",
+        str(rate_limit),
         "-concurrency",
-        "25",
+        str(concurrency),
     ]
 
     try:
