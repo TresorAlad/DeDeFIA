@@ -197,15 +197,6 @@ Un guide interactif (OnboardingTour) accompagne la première utilisation du tabl
 | [application/agent-service/README.md](application/agent-service/README.md) | Microservice agents IA |
 | [docs/modele-ia.md](docs/modele-ia.md) | Modèles IA et paramètres |
 
-### CI GitHub Actions
-
-À chaque push sur `main`, le workflow `.github/workflows/ci.yml` s'exécute **sans déploiement** :
-
-- build du frontend (`npm run build`)
-- tests backend (SQLite local, données démo)
-- test du scoring scanners
-- tests agent-service (export ZIP)
-
 ---
 
 ## Licence
