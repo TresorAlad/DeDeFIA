@@ -15,6 +15,9 @@ from app.config import get_settings
 from app.db import get_db
 from app.models import User
 from app.privileges import ensure_user_privilege, user_can_bypass_ownership
+from app.services.workspace_access import get_primary_workspace, get_user_permissions_in_workspace
+from app.services.workspace_bootstrap import ensure_user_workspace
+from app.workspace_roles import ROLE_LABELS
 from app.schemas import (
     DemoStatus,
     LoginRequest,
@@ -31,6 +34,24 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 async def _user_out(db: AsyncSession, user: User) -> UserOut:
     bypass = await user_can_bypass_ownership(db, user)
+    pair = await get_primary_workspace(db, user)
+    if pair is None:
+        workspace = await ensure_user_workspace(db, user)
+        from app.services.workspace_access import get_membership
+
+        membership = await get_membership(db, user.id, workspace.id)
+        if membership is None:
+            return UserOut(
+                id=user.id,
+                organization_name=user.organization_name,
+                full_name=user.full_name,
+                email=user.email,
+                can_bypass_ownership_verification=bypass,
+                email_alerts_enabled=bool(user.email_alerts_enabled),
+            )
+        pair = (workspace, membership)
+    workspace, membership = pair
+    perms = await get_user_permissions_in_workspace(db, user.id, workspace.id)
     return UserOut(
         id=user.id,
         organization_name=user.organization_name,
@@ -38,6 +59,11 @@ async def _user_out(db: AsyncSession, user: User) -> UserOut:
         email=user.email,
         can_bypass_ownership_verification=bypass,
         email_alerts_enabled=bool(user.email_alerts_enabled),
+        workspace_id=workspace.id,
+        workspace_name=workspace.name,
+        workspace_role=membership.role,
+        workspace_role_label=ROLE_LABELS.get(membership.role, membership.role),
+        permissions=perms,
     )
 
 
@@ -115,6 +141,7 @@ async def signup(payload: SignupRequest, db: AsyncSession = Depends(get_db)):
     await db.commit()
     await db.refresh(user)
     await ensure_user_privilege(db, user)
+    await ensure_user_workspace(db, user)
     token = create_access_token(user.email, uid=user.id)
     return TokenResponse(access_token=token)
 

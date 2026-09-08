@@ -13,6 +13,8 @@ import Chatbot from "./pages/Chatbot";
 import Profile from "./pages/Profile";
 import PublicBadge from "./pages/PublicBadge";
 import PublicReport from "./pages/PublicReport";
+import Team from "./pages/Team";
+import AcceptInvite from "./pages/AcceptInvite";
 import CGU from "./pages/legal/CGU";
 import Confidentialite from "./pages/legal/Confidentialite";
 import SessionGuard from "./components/SessionGuard";
@@ -100,6 +102,15 @@ export default function App() {
         element={
           <PrivateRoute>
             <Chatbot />
+          </PrivateRoute>
+        }
+      />
+      <Route path="/invites/:token" element={<AcceptInvite />} />
+      <Route
+        path="/team"
+        element={
+          <PrivateRoute>
+            <Team />
           </PrivateRoute>
         }
       />

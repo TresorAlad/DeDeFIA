@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import AppShell from "../components/AppShell";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Icon from "../components/Icon";
@@ -189,6 +190,13 @@ export default function Profile() {
                     required
                   />
                 </div>
+                <span className="mt-base block font-data-mono text-[12px] text-on-surface-variant">
+                  Pour gérer les membres et les rôles, utilisez la page{" "}
+                  <Link to="/team" className="text-primary hover:underline">
+                    Équipe
+                  </Link>
+                  .
+                </span>
               </div>
 
               <div>

@@ -40,6 +40,11 @@ class UserOut(BaseModel):
     email: EmailStr
     can_bypass_ownership_verification: bool = False
     email_alerts_enabled: bool = True
+    workspace_id: int | None = None
+    workspace_name: str | None = None
+    workspace_role: str | None = None
+    workspace_role_label: str | None = None
+    permissions: list[str] = Field(default_factory=list)
 
     model_config = {"from_attributes": True}
 
@@ -397,4 +402,68 @@ class PointHistorique(BaseModel):
 
 class HistoriqueStatsOut(BaseModel):
     historique: list[PointHistorique]
+
+
+WORKSPACE_ROLE = Literal["owner", "admin", "auditor", "reader"]
+
+
+class WorkspaceOut(BaseModel):
+    id: int
+    name: str
+    role: str
+    role_label: str
+    permissions: list[str] = Field(default_factory=list)
+    created_at: datetime
+
+
+class WorkspaceUpdate(BaseModel):
+    name: str = Field(min_length=2, max_length=255)
+
+
+class MemberOut(BaseModel):
+    user_id: int
+    full_name: str
+    email: EmailStr
+    role: str
+    role_label: str
+    joined_at: datetime
+
+
+class MemberRoleUpdate(BaseModel):
+    role: WORKSPACE_ROLE
+
+
+class WorkspaceMemberCreate(BaseModel):
+    email: EmailStr
+    role: WORKSPACE_ROLE = "reader"
+
+
+class InviteCreate(BaseModel):
+    email: EmailStr
+    role: WORKSPACE_ROLE = "reader"
+
+
+class InviteOut(BaseModel):
+    id: int
+    email: EmailStr
+    role: str
+    role_label: str
+    token: str
+    expires_at: datetime
+    accepted_at: datetime | None = None
+    invited_by_name: str | None = None
+    created_at: datetime
+
+
+class InvitePreviewOut(BaseModel):
+    workspace_name: str
+    email: EmailStr
+    role: str
+    role_label: str
+    expires_at: datetime
+
+
+class InviteAcceptOut(BaseModel):
+    workspace: WorkspaceOut
+    message: str
 

@@ -28,6 +28,7 @@ from app.services.pdf_report import build_report_pdf
 from app.services.policy_generator import generate_pssi_markdown
 from app.services.public_badge import build_badge_svg
 from app.services.redaction import redact
+from app.services.workspace_access import platform_access_filter
 from ai.report_analyzer import coerce_analysis_result
 
 router = APIRouter(prefix="/reports", tags=["reports"])
@@ -53,7 +54,7 @@ async def _load_audit(audit_id: int, db: AsyncSession, user_id: int) -> Audit:
             joinedload(Audit.score),
             joinedload(Audit.platform),
         )
-        .where(Audit.id == audit_id, Platform.owner_id == user_id)
+        .where(Audit.id == audit_id, platform_access_filter(user_id))
     )
     audit = result.unique().scalar_one_or_none()
     if audit is None:
@@ -258,7 +259,7 @@ async def get_report_diff(
         .options(joinedload(Audit.score))
         .join(Platform)
         .where(
-            Platform.owner_id == user_id,
+            platform_access_filter(user_id),
             Audit.platform_id == current.platform_id,
             Audit.status == "completed",
         )
@@ -285,7 +286,7 @@ async def get_report_diff(
                 Audit.id == previous_id,
                 Audit.platform_id == current.platform_id,
                 Audit.status == "completed",
-                Platform.owner_id == user_id,
+                platform_access_filter(user_id),
             )
         )
         previous = prev_result.unique().scalar_one_or_none()

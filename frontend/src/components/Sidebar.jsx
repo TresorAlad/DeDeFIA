@@ -11,6 +11,7 @@ const links = [
   { to: "/dashboard", label: "Tableau de bord", icon: "dashboard", tour: "dashboard" },
   { to: "/platforms", label: "Plateformes", icon: "inventory_2", tour: "platforms" },
   { to: "/reports", label: "Rapports", icon: "assessment", tour: "reports" },
+  { to: "/team", label: "Équipe", icon: "groups", tour: "team" },
   { to: "/profile", label: "Profil", icon: "settings", tour: null },
 ];
 
@@ -27,7 +28,10 @@ export default function Sidebar() {
       return location.pathname === "/reports" || location.pathname.startsWith("/reports/");
     }
     if (path === "/platforms") {
-      return location.pathname === "/platforms";
+      return location.pathname === "/platforms" || location.pathname.startsWith("/platforms/");
+    }
+    if (path === "/team") {
+      return location.pathname === "/team";
     }
     return location.pathname === path;
   }
@@ -97,7 +101,7 @@ export default function Sidebar() {
               {user?.full_name || "Utilisateur"}
             </span>
             <span className="block truncate font-data-mono text-[12px] leading-4 text-on-surface-variant">
-              {user?.organization_name || "Organisation"}
+              {user?.workspace_name || user?.organization_name || "Organisation"}
             </span>
           </span>
         </Link>

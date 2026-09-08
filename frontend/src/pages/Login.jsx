@@ -19,6 +19,7 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [demoEnabled, setDemoEnabled] = useState(false);
   const reasonMessage = REASON_MESSAGES[searchParams.get("reason")] || "";
+  const redirectTo = searchParams.get("redirect") || "/welcome";
 
   // Mode test : si le backend expose la connexion démo (ALLOW_DEV_AUTO_LOGIN=true),
   // on affiche un bouton « Connexion démo » qui évite email/mot de passe.
@@ -34,7 +35,7 @@ export default function Login() {
     try {
       const data = await api("/auth/demo-login", { method: "POST" });
       setToken(data.access_token);
-      navigate("/welcome");
+      navigate(redirectTo);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -52,7 +53,7 @@ export default function Login() {
         body: JSON.stringify({ email, password }),
       });
       setToken(data.access_token);
-      navigate("/welcome");
+      navigate(redirectTo);
     } catch (err) {
       setError(err.message);
     } finally {

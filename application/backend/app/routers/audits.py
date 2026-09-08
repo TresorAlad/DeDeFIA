@@ -15,6 +15,8 @@ from app.queue import cancel_queued_audit
 from app.schemas import AuditOut, CiAuditOut, CiAuditRequest, CiAuditStatusOut, StartAuditRequest
 from app.services.audit_launcher import create_and_enqueue_audit, ensure_platform_ready_for_audit
 from app.services.ci_gate import evaluate_ci_audit
+from app.services.workspace_access import get_platform_for_user, platform_access_filter
+from app.workspace_roles import PERMISSION_LAUNCH_AUDIT, PERMISSION_VIEW_REPORTS
 
 router = APIRouter(prefix="/audits", tags=["audits"])
 settings = get_settings()
@@ -29,7 +31,7 @@ async def list_audits(
         select(Audit)
         .join(Platform)
         .options(joinedload(Audit.score))
-        .where(Platform.owner_id == user_id)
+        .where(platform_access_filter(user_id))
         .order_by(Audit.id.desc())
     )
     audits = result.unique().scalars().all()
@@ -67,12 +69,9 @@ async def start_audit(
             detail=f"Moteur d'audit inconnu « {engine} ». Valeurs possibles : {', '.join(settings.audit_engines_list)}.",
         )
 
-    result = await db.execute(
-        select(Platform).where(Platform.id == platform_id, Platform.owner_id == user.id)
+    platform = await get_platform_for_user(
+        db, user.id, platform_id, PERMISSION_LAUNCH_AUDIT
     )
-    platform = result.scalar_one_or_none()
-    if platform is None:
-        raise HTTPException(status_code=404, detail="Plateforme introuvable")
 
     await ensure_platform_ready_for_audit(db, platform, user=user)
     audit = await create_and_enqueue_audit(
@@ -168,7 +167,7 @@ async def cancel_audit(
         select(Audit)
         .join(Platform)
         .options(joinedload(Audit.score))
-        .where(Audit.id == audit_id, Platform.owner_id == user_id)
+        .where(Audit.id == audit_id, platform_access_filter(user_id))
     )
     audit = result.unique().scalar_one_or_none()
     if audit is None:
@@ -247,7 +246,7 @@ async def delete_audit(
         select(Audit)
         .join(Platform)
         .options(joinedload(Audit.score), joinedload(Audit.scan_result))
-        .where(Audit.id == audit_id, Platform.owner_id == user_id)
+        .where(Audit.id == audit_id, platform_access_filter(user_id))
     )
     audit = result.unique().scalar_one_or_none()
     if audit is None:

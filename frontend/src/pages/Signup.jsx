@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, setToken } from "../api/client";
 import AuthLayout from "../components/AuthLayout";
 import Icon from "../components/Icon";
@@ -7,16 +7,25 @@ import PasswordInput from "../components/PasswordInput";
 
 export default function Signup() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirectTo = searchParams.get("redirect") || "/welcome";
+  const prefilledEmail = searchParams.get("email") || "";
   const [form, setForm] = useState({
     organization_name: "",
     full_name: "",
-    email: "",
+    email: prefilledEmail,
     password: "",
     password_confirm: "",
     accepted_terms: false,
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (prefilledEmail) {
+      setForm((prev) => ({ ...prev, email: prefilledEmail }));
+    }
+  }, [prefilledEmail]);
 
   function updateField(field, value) {
     setForm({ ...form, [field]: value });
@@ -43,7 +52,7 @@ export default function Signup() {
         body: JSON.stringify(payload),
       });
       setToken(data.access_token);
-      navigate("/welcome");
+      navigate(redirectTo);
     } catch (err) {
       setError(err.message);
     } finally {

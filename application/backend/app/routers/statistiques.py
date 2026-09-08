@@ -9,6 +9,7 @@ from sqlalchemy.orm import joinedload
 
 from app.auth import get_current_user_id
 from app.db import get_db_ro
+from app.services.workspace_access import platform_access_filter
 from app.models import Audit, Platform, ScanResult, Score
 from app.schemas import DashboardStatsOut, HistoriqueStatsOut, PointHistorique
 
@@ -23,7 +24,7 @@ async def get_dashboard_stats(
     """Retourne les métriques synthétiques du tableau de bord d'accueil."""
     # 1. Total des plateformes
     plat_count_res = await db.execute(
-        select(func.count(Platform.id)).where(Platform.owner_id == user_id)
+        select(func.count(Platform.id)).where(platform_access_filter(user_id))
     )
     total_plateformes = plat_count_res.scalar() or 0
 
@@ -36,7 +37,7 @@ async def get_dashboard_stats(
             joinedload(Audit.platform),
             joinedload(Audit.scan_result),
         )
-        .where(Platform.owner_id == user_id)
+        .where(platform_access_filter(user_id))
         .order_by(Audit.id.desc())
     )
     audits = audits_res.unique().scalars().all()
@@ -156,7 +157,7 @@ async def get_historique_stats(
         select(Audit)
         .join(Platform)
         .options(joinedload(Audit.score), joinedload(Audit.platform))
-        .where(Platform.owner_id == user_id, Audit.status == "completed")
+        .where(platform_access_filter(user_id), Audit.status == "completed")
         .order_by(Audit.created_at.asc())
     )
     audits = res.unique().scalars().all()

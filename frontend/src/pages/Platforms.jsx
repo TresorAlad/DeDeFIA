@@ -8,6 +8,11 @@ import StatusBadge from "../components/StatusBadge";
 import { CardSkeleton } from "../components/Skeleton";
 import { api } from "../api/client";
 import { useAuthUser } from "../hooks/useAuthUser";
+import {
+  canManageCi,
+  canManageMonitoring,
+  canManagePlatforms,
+} from "../hooks/usePermissions";
 import { scoreTone } from "../themeColors";
 
 function normalizeDomain(value) {
@@ -41,6 +46,9 @@ function scoreColor(score) {
 export default function Platforms() {
   const { user } = useAuthUser();
   const canBypass = Boolean(user?.can_bypass_ownership_verification);
+  const canPlatforms = canManagePlatforms(user);
+  const canCi = canManageCi(user);
+  const canMonitoring = canManageMonitoring(user);
   const [platforms, setPlatforms] = useState([]);
   const [audits, setAudits] = useState([]);
   const [error, setError] = useState("");
@@ -350,13 +358,15 @@ export default function Platforms() {
         title="Gestion des plateformes"
         subtitle={`${verifiedCount} plateforme(s) vérifiée(s) sur ${platforms.length} enregistrée(s).`}
         actions={
-          <Link
-            to="/platforms/new"
-            className="btn-primary shadow-[0_0_8px_rgba(56,222,187,0.2)] hover:shadow-[0_0_12px_rgba(56,222,187,0.4)]"
-          >
-            <Icon name="add_link" size={16} />
-            Nouvelle plateforme
-          </Link>
+          canPlatforms ? (
+            <Link
+              to="/platforms/new"
+              className="btn-primary shadow-[0_0_8px_rgba(56,222,187,0.2)] hover:shadow-[0_0_12px_rgba(56,222,187,0.4)]"
+            >
+              <Icon name="add_link" size={16} />
+              Nouvelle plateforme
+            </Link>
+          ) : null
         }
       />
 
@@ -487,7 +497,7 @@ export default function Platforms() {
                     </div>
                   )}
 
-                  {verified && !isEditing && (
+                  {verified && !isEditing && canMonitoring && (
                     <div className="rounded border border-outline-variant/50 bg-surface-container-lowest p-sm">
                       <p className="flex items-center gap-base font-label-caps text-label-caps uppercase text-primary-container">
                         <Icon name="schedule" size={16} />
@@ -586,7 +596,7 @@ export default function Platforms() {
                     </div>
                   )}
 
-                  {verified && !isEditing && (
+                  {verified && !isEditing && canCi && (
                     <div className="rounded border border-outline-variant/50 bg-surface-container-lowest p-sm">
                       <p className="flex items-center gap-base font-label-caps text-label-caps uppercase text-primary-container">
                         <Icon name="terminal" size={16} />
@@ -763,24 +773,28 @@ export default function Platforms() {
                 {!isEditing && (
                   <div className="relative z-10 flex flex-wrap items-center justify-between gap-sm border-t border-outline-variant/50 bg-surface-container-high/30 px-md py-sm">
                     <div className="flex items-center gap-base">
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => startEdit(platform)}
-                        className="rounded border border-outline-variant p-base text-on-surface-variant transition-colors hover:border-primary hover:text-primary disabled:opacity-40"
-                        title="Modifier"
-                      >
-                        <Icon name="edit" size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => setPlatformToDelete(platform)}
-                        className="rounded border border-critical/40 p-base text-critical transition-colors hover:bg-critical hover:text-surface-container-lowest disabled:opacity-40"
-                        title="Supprimer"
-                      >
-                        <Icon name="delete" size={16} />
-                      </button>
+                      {canPlatforms && (
+                        <>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => startEdit(platform)}
+                            className="rounded border border-outline-variant p-base text-on-surface-variant transition-colors hover:border-primary hover:text-primary disabled:opacity-40"
+                            title="Modifier"
+                          >
+                            <Icon name="edit" size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setPlatformToDelete(platform)}
+                            className="rounded border border-critical/40 p-base text-critical transition-colors hover:bg-critical hover:text-surface-container-lowest disabled:opacity-40"
+                            title="Supprimer"
+                          >
+                            <Icon name="delete" size={16} />
+                          </button>
+                        </>
+                      )}
                       {latest && (
                         <Link
                           to={`/reports/${latest.id}`}

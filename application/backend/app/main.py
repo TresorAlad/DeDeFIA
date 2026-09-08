@@ -10,7 +10,7 @@ from sqlalchemy import text
 from app.auth import create_access_token
 from app.config import get_settings
 from app.db import Base, engine, is_sqlite
-from app.routers import audits, auth, chatbot, platforms, reports, statistiques
+from app.routers import audits, auth, chatbot, platforms, reports, statistiques, workspaces
 
 
 async def _ensure_sqlite_column(conn, table: str, column: str, ddl: str) -> None:
@@ -121,6 +121,52 @@ async def lifespan(_: FastAPI):
                     text("ALTER TABLE platforms ADD COLUMN IF NOT EXISTS data_residency_zone VARCHAR(8)")
                 )
                 await conn.execute(
+                    text("ALTER TABLE platforms ADD COLUMN IF NOT EXISTS workspace_id INTEGER")
+                )
+                await conn.execute(
+                    text(
+                        """
+                        CREATE TABLE IF NOT EXISTS workspaces (
+                            id SERIAL PRIMARY KEY,
+                            name VARCHAR(255) NOT NULL,
+                            created_by_id INTEGER REFERENCES users(id),
+                            created_at TIMESTAMPTZ DEFAULT NOW()
+                        )
+                        """
+                    )
+                )
+                await conn.execute(
+                    text(
+                        """
+                        CREATE TABLE IF NOT EXISTS workspace_members (
+                            id SERIAL PRIMARY KEY,
+                            workspace_id INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+                            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                            role VARCHAR(32) NOT NULL DEFAULT 'reader',
+                            joined_at TIMESTAMPTZ DEFAULT NOW(),
+                            UNIQUE(workspace_id, user_id)
+                        )
+                        """
+                    )
+                )
+                await conn.execute(
+                    text(
+                        """
+                        CREATE TABLE IF NOT EXISTS workspace_invites (
+                            id SERIAL PRIMARY KEY,
+                            workspace_id INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+                            email VARCHAR(255) NOT NULL,
+                            role VARCHAR(32) NOT NULL DEFAULT 'reader',
+                            token VARCHAR(64) NOT NULL UNIQUE,
+                            invited_by_id INTEGER NOT NULL REFERENCES users(id),
+                            expires_at TIMESTAMPTZ NOT NULL,
+                            accepted_at TIMESTAMPTZ,
+                            created_at TIMESTAMPTZ DEFAULT NOW()
+                        )
+                        """
+                    )
+                )
+                await conn.execute(
                     text(
                         """
                         CREATE TABLE IF NOT EXISTS user_privileges (
@@ -156,6 +202,50 @@ async def lifespan(_: FastAPI):
                 await _ensure_sqlite_column(conn, "platforms", "webhook_secret", "VARCHAR(255)")
                 await _ensure_sqlite_column(conn, "platforms", "alert_score_threshold", "INTEGER")
                 await _ensure_sqlite_column(conn, "platforms", "data_residency_zone", "VARCHAR(8)")
+                await _ensure_sqlite_column(conn, "platforms", "workspace_id", "INTEGER")
+                await conn.execute(
+                    text(
+                        """
+                        CREATE TABLE IF NOT EXISTS workspaces (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            name VARCHAR(255) NOT NULL,
+                            created_by_id INTEGER REFERENCES users(id),
+                            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                        )
+                        """
+                    )
+                )
+                await conn.execute(
+                    text(
+                        """
+                        CREATE TABLE IF NOT EXISTS workspace_members (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            workspace_id INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+                            user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                            role VARCHAR(32) NOT NULL DEFAULT 'reader',
+                            joined_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                            UNIQUE(workspace_id, user_id)
+                        )
+                        """
+                    )
+                )
+                await conn.execute(
+                    text(
+                        """
+                        CREATE TABLE IF NOT EXISTS workspace_invites (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT,
+                            workspace_id INTEGER NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+                            email VARCHAR(255) NOT NULL,
+                            role VARCHAR(32) NOT NULL DEFAULT 'reader',
+                            token VARCHAR(64) NOT NULL UNIQUE,
+                            invited_by_id INTEGER NOT NULL REFERENCES users(id),
+                            expires_at DATETIME NOT NULL,
+                            accepted_at DATETIME,
+                            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                        )
+                        """
+                    )
+                )
                 await _ensure_sqlite_column(
                     conn, "scan_results", "correction_tracking_json", "JSON"
                 )
@@ -196,6 +286,19 @@ async def lifespan(_: FastAPI):
             )
         except Exception as exc:  # noqa: BLE001
             print(f"[DEDE] Synchronisation des privilèges équipe échouée: {exc}")
+
+    try:
+        from app.db import SessionLocal
+        from app.services.workspace_bootstrap import migrate_legacy_workspaces
+
+        async with SessionLocal() as db:
+            ws_stats = await migrate_legacy_workspaces(db)
+        print(
+            "[DEDE] Workspaces migrés "
+            f"(créés={ws_stats['workspaces_created']}, plateformes liées={ws_stats['platforms_linked']})."
+        )
+    except Exception as exc:  # noqa: BLE001
+        print(f"[DEDE] Migration workspaces échouée: {exc}")
 
     keepalive_task = None
     scheduler_task = None
@@ -278,6 +381,7 @@ async def sliding_session(request: Request, call_next):
 
 
 app.include_router(auth.router)
+app.include_router(workspaces.router)
 app.include_router(platforms.router)
 app.include_router(audits.router)
 app.include_router(reports.router)

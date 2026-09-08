@@ -14,6 +14,16 @@ from app.config import get_settings
 from app.db import get_db, get_db_ro
 from app.models import Audit, Platform, ScanResult, Score, User
 from app.privileges import user_can_bypass_ownership
+from app.services.workspace_access import (
+    get_platform_for_user,
+    platform_access_filter,
+    resolve_workspace_for_new_platform,
+)
+from app.workspace_roles import (
+    PERMISSION_MANAGE_CI,
+    PERMISSION_MANAGE_MONITORING,
+    PERMISSION_MANAGE_PLATFORMS,
+)
 from app.schemas import (
     PlatformCiSettingsUpdate,
     PlatformCiTokenOut,
@@ -110,7 +120,7 @@ async def list_platforms(
     db: AsyncSession = Depends(get_db_ro),
     user_id: int = Depends(get_current_user_id),
 ):
-    result = await db.execute(select(Platform).where(Platform.owner_id == user_id))
+    result = await db.execute(select(Platform).where(platform_access_filter(user_id)))
     return [_platform_out(p) for p in result.scalars().all()]
 
 
@@ -122,9 +132,11 @@ async def create_platform(
 ):
     domain = payload.domain.lower().strip()
     await _assert_host_safe(domain)
+    workspace = await resolve_workspace_for_new_platform(db, user_id)
 
     platform = Platform(
         owner_id=user_id,
+        workspace_id=workspace.id,
         name=payload.name,
         domain=domain,
         url=payload.url.strip(),
@@ -137,16 +149,10 @@ async def create_platform(
     return _platform_out(platform)
 
 
-async def _get_owned_platform(
-    db: AsyncSession, platform_id: int, user_id: int
+async def _get_platform(
+    db: AsyncSession, platform_id: int, user_id: int, permission: str
 ) -> Platform:
-    result = await db.execute(
-        select(Platform).where(Platform.id == platform_id, Platform.owner_id == user_id)
-    )
-    platform = result.scalar_one_or_none()
-    if platform is None:
-        raise HTTPException(status_code=404, detail="Plateforme introuvable")
-    return platform
+    return await get_platform_for_user(db, user_id, platform_id, permission)
 
 
 @router.patch("/{platform_id}", response_model=PlatformOut)
@@ -156,7 +162,7 @@ async def update_platform(
     db: AsyncSession = Depends(get_db),
     user_id: int = Depends(get_current_user_id),
 ):
-    platform = await _get_owned_platform(db, platform_id, user_id)
+    platform = await _get_platform(db, platform_id, user_id, PERMISSION_MANAGE_PLATFORMS)
     data = payload.model_dump(exclude_unset=True)
     if not data:
         raise HTTPException(status_code=400, detail="Aucune modification fournie.")
@@ -200,7 +206,7 @@ async def update_platform_schedule(
     db: AsyncSession = Depends(get_db),
     user_id: int = Depends(get_current_user_id),
 ):
-    platform = await _get_owned_platform(db, platform_id, user_id)
+    platform = await _get_platform(db, platform_id, user_id, PERMISSION_MANAGE_MONITORING)
     data = payload.model_dump(exclude_unset=True)
     if not data:
         raise HTTPException(status_code=400, detail="Aucune modification fournie.")
@@ -253,7 +259,7 @@ async def delete_platform(
     db: AsyncSession = Depends(get_db),
     user_id: int = Depends(get_current_user_id),
 ):
-    platform = await _get_owned_platform(db, platform_id, user_id)
+    platform = await _get_platform(db, platform_id, user_id, PERMISSION_MANAGE_PLATFORMS)
 
     audits_result = await db.execute(
         select(Audit).where(Audit.platform_id == platform.id)
@@ -280,7 +286,7 @@ async def verify_platform(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    platform = await _get_owned_platform(db, platform_id, user.id)
+    platform = await _get_platform(db, platform_id, user.id, PERMISSION_MANAGE_PLATFORMS)
 
     if platform.verification_status == "verified":
         return _platform_out(platform)
@@ -331,7 +337,7 @@ async def create_platform_ci_token(
     db: AsyncSession = Depends(get_db),
     user_id: int = Depends(get_current_user_id),
 ):
-    platform = await _get_owned_platform(db, platform_id, user_id)
+    platform = await _get_platform(db, platform_id, user_id, PERMISSION_MANAGE_CI)
     if platform.verification_status != "verified":
         raise HTTPException(
             status_code=400,
@@ -354,7 +360,7 @@ async def revoke_platform_ci_token(
     db: AsyncSession = Depends(get_db),
     user_id: int = Depends(get_current_user_id),
 ):
-    platform = await _get_owned_platform(db, platform_id, user_id)
+    platform = await _get_platform(db, platform_id, user_id, PERMISSION_MANAGE_CI)
     platform.ci_token = None
     await db.commit()
     await db.refresh(platform)
@@ -373,7 +379,7 @@ async def update_platform_ci_settings(
     db: AsyncSession = Depends(get_db),
     user_id: int = Depends(get_current_user_id),
 ):
-    platform = await _get_owned_platform(db, platform_id, user_id)
+    platform = await _get_platform(db, platform_id, user_id, PERMISSION_MANAGE_CI)
     data = payload.model_dump(exclude_unset=True)
     if not data:
         raise HTTPException(status_code=400, detail="Aucune modification fournie.")
@@ -393,7 +399,7 @@ async def update_platform_monitoring(
     db: AsyncSession = Depends(get_db),
     user_id: int = Depends(get_current_user_id),
 ):
-    platform = await _get_owned_platform(db, platform_id, user_id)
+    platform = await _get_platform(db, platform_id, user_id, PERMISSION_MANAGE_MONITORING)
     data = payload.model_dump(exclude_unset=True)
     if not data:
         raise HTTPException(status_code=400, detail="Aucune modification fournie.")

@@ -10,6 +10,7 @@ from app.db import get_db
 from app.models import Audit, Platform
 from app.schemas import ChatRequest, ChatResponse
 from app.services.redaction import redact
+from app.services.workspace_access import platform_access_filter
 
 router = APIRouter(prefix="/chatbot", tags=["chatbot"])
 
@@ -25,7 +26,7 @@ async def ask_chatbot(
         select(Audit)
         .join(Platform)
         .options(joinedload(Audit.scan_result), joinedload(Audit.score))
-        .where(Audit.id == audit_id, Platform.owner_id == user_id)
+        .where(Audit.id == audit_id, platform_access_filter(user_id))
     )
     audit = result.unique().scalar_one_or_none()
     if audit is None:

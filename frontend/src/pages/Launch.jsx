@@ -10,6 +10,7 @@ import ScoreGauge from "../components/ScoreGauge";
 import StatusBadge from "../components/StatusBadge";
 import { api } from "../api/client";
 import { useAuthUser } from "../hooks/useAuthUser";
+import { canLaunchAudit, canManagePlatforms } from "../hooks/usePermissions";
 
 const STEPS = [
   { key: "target", label: "Cible", icon: "add_link", caption: "Domaine à auditer" },
@@ -124,6 +125,8 @@ function StepBody({ title, subtitle, children, footer }) {
 export default function Launch() {
   const { user } = useAuthUser();
   const canBypass = Boolean(user?.can_bypass_ownership_verification);
+  const canLaunch = canLaunchAudit(user);
+  const canCreatePlatform = canManagePlatforms(user);
   const [step, setStep] = useState(0);
   const [platforms, setPlatforms] = useState([]);
   const [form, setForm] = useState({ name: "", domain: "" });
@@ -154,6 +157,10 @@ export default function Launch() {
 
   async function createPlatform(event) {
     event.preventDefault();
+    if (!canCreatePlatform) {
+      setError("Vous n'avez pas la permission de créer une plateforme.");
+      return;
+    }
     setError("");
     setMessage("");
     const domain = normalizeDomain(form.domain);
@@ -210,6 +217,10 @@ export default function Launch() {
 
   async function launchAudit() {
     if (!platform || !engine) return;
+    if (!canLaunch) {
+      setError("Vous n'avez pas la permission de lancer un audit.");
+      return;
+    }
     setLaunching(true);
     setError("");
     setMessage("");
@@ -585,7 +596,7 @@ export default function Launch() {
               <button
                 type="button"
                 onClick={launchAudit}
-                disabled={launching}
+                disabled={launching || !canLaunch}
                 className="btn-primary w-full"
               >
                 <Icon name="play_arrow" size={16} />
