@@ -176,6 +176,25 @@ def build_report_pdf(context: dict[str, Any]) -> bytes:
 
     score = context.get("score")
     risk_level = context.get("risk_level") or "Inconnu"
+
+    recommendations = context.get("recommendations") or []
+    top_actions = []
+    for rec in recommendations[:5]:
+        if isinstance(rec, dict):
+            top_actions.append(_pick(rec, "titre", "title"))
+        elif isinstance(rec, str):
+            top_actions.append(rec)
+    if top_actions:
+        elements.append(Paragraph("Synthese executive", styles["DedeH2"]))
+        elements.append(
+            Paragraph(
+                f"Score : {round(score) if score is not None else 'N/A'}/100 - Risque : {_escape(risk_level)}",
+                styles["DedeBody"],
+            )
+        )
+        for action in top_actions:
+            elements.append(Paragraph(f"- {_escape(action)}", styles["DedeBody"]))
+        elements.append(Spacer(1, 8))
     if risk_level == "Ind\u00e9termin\u00e9":
         score_text = "Non attribuable"
     else:

@@ -118,4 +118,35 @@ def detect_drift(current: Audit, previous: Audit | None) -> list[dict[str, Any]]
             }
         )
 
+    prev_ports = _ports_from_audit(previous)
+    cur_ports = _ports_from_audit(current)
+    new_ports = sorted(cur_ports - prev_ports)
+    for host, port in new_ports[:6]:
+        signals.append(
+            {
+                "type": "new_port",
+                "severity": "medium",
+                "title": f"Nouveau port ouvert : {host}:{port}",
+                "detail": "La surface reseau exposee a evolue depuis le dernier audit.",
+            }
+        )
+
     return signals
+
+
+def _ports_from_audit(audit: Audit) -> set[tuple[str, int]]:
+    raw = audit.scan_result.raw_json if audit.scan_result else {}
+    if not isinstance(raw, dict):
+        return set()
+    ports: set[tuple[str, int]] = set()
+    for item in raw.get("open_ports") or []:
+        if not isinstance(item, dict):
+            continue
+        host = str(item.get("host") or "").lower().rstrip(".")
+        try:
+            port = int(item.get("port"))
+        except (TypeError, ValueError):
+            continue
+        if host:
+            ports.add((host, port))
+    return ports

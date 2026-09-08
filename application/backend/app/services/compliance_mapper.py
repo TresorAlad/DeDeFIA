@@ -58,8 +58,8 @@ THEME_RULES: list[dict[str, Any]] = [
     },
     {
         "theme": "exposure",
-        "keywords": ("subdomain", "exposure", "takeover", "directory", "listing", "surface"),
-        "sources": ("amass", "nuclei"),
+        "keywords": ("subdomain", "exposure", "takeover", "directory", "listing", "surface", "open_port", "obsolete_service"),
+        "sources": ("amass", "nuclei", "naabu"),
     },
     {
         "theme": "access",
@@ -134,6 +134,8 @@ def compute_compliance(findings: list[dict[str, Any]]) -> dict[str, Any]:
                     "severity": severity,
                     "title": title,
                     "description": finding.get("description") or finding.get("message") or "",
+                    "remediation_priority": "haute" if severity in {"critical", "high"} else "moyenne",
+                    "estimated_effort": "1-3 jours" if severity in {"critical", "high"} else "1 jour",
                 }
             )
 
