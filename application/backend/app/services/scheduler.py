@@ -16,6 +16,7 @@ from app.services.audit_launcher import create_and_enqueue_audit, ensure_platfor
 settings = get_settings()
 
 INTERVALS = {
+    "daily": timedelta(days=1),
     "weekly": timedelta(days=7),
     "monthly": timedelta(days=30),
 }
@@ -84,7 +85,15 @@ async def scheduler_loop() -> None:
         try:
             count = await run_due_scheduled_audits()
             if count:
-                print(f"[DEDE] Scheduler : {count} audit(s) planifié(s) lancé(s).")
+                print(f"[DEDE] Scheduler : {count} audit(s) planifie(s) lance(s).")
+            try:
+                from app.services.retention import purge_expired_audits
+
+                removed = await purge_expired_audits()
+                if removed:
+                    print(f"[DEDE] Retention : {removed} audit(s) purges.")
+            except Exception as exc:  # noqa: BLE001
+                print(f"[DEDE] Retention ignoree: {exc}")
             await asyncio.sleep(interval_seconds)
         except asyncio.CancelledError:
             break

@@ -62,6 +62,11 @@ class Platform(Base):
     ci_token: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True, index=True)
     ci_min_score: Mapped[int] = mapped_column(default=70)
     ci_block_critical: Mapped[bool] = mapped_column(default=True)
+    baseline_audit_id: Mapped[int | None] = mapped_column(ForeignKey("audits.id"), nullable=True)
+    webhook_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    webhook_secret: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    alert_score_threshold: Mapped[int | None] = mapped_column(nullable=True)
+    data_residency_zone: Mapped[str | None] = mapped_column(String(8), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     owner: Mapped["User"] = relationship(back_populates="platforms")
@@ -77,6 +82,7 @@ class Audit(Base):
     trigger: Mapped[str] = mapped_column(String(20), default="manual")
     # Moteur d'audit utilisé : "scanners" (engine classique) ou "agents" (dede-agent).
     engine: Mapped[str] = mapped_column(String(20), default="scanners")
+    scan_profile: Mapped[str] = mapped_column(String(20), default="standard")
     # Nom du run dede-agent (audit-xxxxxx) quand engine == "agents".
     agent_run_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
     # Snapshot du graphe d'orchestration des agents (transcript) à la fin du run.
@@ -88,6 +94,7 @@ class Audit(Base):
     progress_json: Mapped[dict | list | None] = mapped_column(JSON, nullable=True)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    retention_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     platform: Mapped["Platform"] = relationship(back_populates="audits")
@@ -120,4 +127,25 @@ class Score(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     audit: Mapped["Audit"] = relationship(back_populates="score")
+
+
+class FindingRecord(Base):
+    """Inventaire persistant des findings par plateforme."""
+
+    __tablename__ = "finding_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    platform_id: Mapped[int] = mapped_column(ForeignKey("platforms.id"), index=True)
+    fingerprint: Mapped[str] = mapped_column(String(512), index=True)
+    status: Mapped[str] = mapped_column(String(32), default="open")
+    title: Mapped[str] = mapped_column(String(512))
+    severity: Mapped[str] = mapped_column(String(32), default="info")
+    source: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    host: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    first_seen_audit_id: Mapped[int | None] = mapped_column(ForeignKey("audits.id"), nullable=True)
+    last_seen_audit_id: Mapped[int | None] = mapped_column(ForeignKey("audits.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
 

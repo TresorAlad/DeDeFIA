@@ -135,6 +135,7 @@ export default function Launch() {
   // Plateforme active du parcours.
   const [platform, setPlatform] = useState(null);
   const [engine, setEngine] = useState("scanners");
+  const [scanProfile, setScanProfile] = useState("standard");
   const [auditId, setAuditId] = useState(null);
   const [report, setReport] = useState(null);
   const [launching, setLaunching] = useState(false);
@@ -215,7 +216,7 @@ export default function Launch() {
     try {
       const audit = await api(`/audits/platform/${platform.id}`, {
         method: "POST",
-        body: JSON.stringify({ engine }),
+        body: JSON.stringify({ engine, scan_profile: scanProfile }),
       });
       setAuditId(audit.id);
       setLaunching(false);
@@ -647,6 +648,23 @@ export default function Launch() {
                 );
               })}
             </div>
+            {engine === "scanners" && (
+              <div className="mt-md">
+                <label className="field-label" htmlFor="scan-profile">
+                  Profil d'audit scanners
+                </label>
+                <select
+                  id="scan-profile"
+                  className="input-field mt-xs max-w-md"
+                  value={scanProfile}
+                  onChange={(e) => setScanProfile(e.target.value)}
+                >
+                  <option value="quick">Rapide (80/443)</option>
+                  <option value="standard">Standard (ports web + services sensibles)</option>
+                  <option value="deep">Complet (top 100 ports + chemins sensibles)</option>
+                </select>
+              </div>
+            )}
           </StepBody>
         </div>
       )}

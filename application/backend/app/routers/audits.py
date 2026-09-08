@@ -56,8 +56,11 @@ async def start_audit(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    # Accepte { "engine": "scanners"|"agents" } depuis le front /launch.
+    # Accepte { "engine": "scanners"|"agents", "scan_profile": "standard" } depuis le front.
     engine = (payload.engine or "scanners").strip().lower()
+    scan_profile = (payload.scan_profile or "standard").strip().lower()
+    if scan_profile not in {"quick", "standard", "deep"}:
+        scan_profile = "standard"
     if engine not in settings.audit_engines_list:
         raise HTTPException(
             status_code=400,
@@ -77,6 +80,7 @@ async def start_audit(
         platform,
         engine=engine,
         trigger="manual",
+        scan_profile=scan_profile,
     )
 
     return AuditOut(

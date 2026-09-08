@@ -55,6 +55,7 @@ async def create_and_enqueue_audit(
     *,
     engine: str | None = None,
     trigger: str = "manual",
+    scan_profile: str = "standard",
 ) -> Audit:
     chosen = (engine or platform.schedule_engine or "scanners").strip().lower()
     if chosen not in settings.audit_engines_list:
@@ -67,6 +68,7 @@ async def create_and_enqueue_audit(
         platform_id=platform.id,
         status="queued",
         engine=chosen,
+        scan_profile=scan_profile,
         trigger=trigger,
         progress_json=initial_progress(chosen),
     )

@@ -100,6 +100,27 @@ async def lifespan(_: FastAPI):
                     )
                 )
                 await conn.execute(
+                    text("ALTER TABLE audits ADD COLUMN IF NOT EXISTS scan_profile VARCHAR(20) DEFAULT 'standard'")
+                )
+                await conn.execute(
+                    text("ALTER TABLE audits ADD COLUMN IF NOT EXISTS retention_expires_at TIMESTAMPTZ")
+                )
+                await conn.execute(
+                    text("ALTER TABLE platforms ADD COLUMN IF NOT EXISTS baseline_audit_id INTEGER")
+                )
+                await conn.execute(
+                    text("ALTER TABLE platforms ADD COLUMN IF NOT EXISTS webhook_url VARCHAR(512)")
+                )
+                await conn.execute(
+                    text("ALTER TABLE platforms ADD COLUMN IF NOT EXISTS webhook_secret VARCHAR(255)")
+                )
+                await conn.execute(
+                    text("ALTER TABLE platforms ADD COLUMN IF NOT EXISTS alert_score_threshold INTEGER")
+                )
+                await conn.execute(
+                    text("ALTER TABLE platforms ADD COLUMN IF NOT EXISTS data_residency_zone VARCHAR(8)")
+                )
+                await conn.execute(
                     text(
                         """
                         CREATE TABLE IF NOT EXISTS user_privileges (
@@ -128,6 +149,13 @@ async def lifespan(_: FastAPI):
                 await _ensure_sqlite_column(conn, "platforms", "ci_token", "VARCHAR(64)")
                 await _ensure_sqlite_column(conn, "platforms", "ci_min_score", "INTEGER DEFAULT 70")
                 await _ensure_sqlite_column(conn, "platforms", "ci_block_critical", "BOOLEAN DEFAULT 1")
+                await _ensure_sqlite_column(conn, "audits", "scan_profile", "VARCHAR(20) DEFAULT 'standard'")
+                await _ensure_sqlite_column(conn, "audits", "retention_expires_at", "DATETIME")
+                await _ensure_sqlite_column(conn, "platforms", "baseline_audit_id", "INTEGER")
+                await _ensure_sqlite_column(conn, "platforms", "webhook_url", "VARCHAR(512)")
+                await _ensure_sqlite_column(conn, "platforms", "webhook_secret", "VARCHAR(255)")
+                await _ensure_sqlite_column(conn, "platforms", "alert_score_threshold", "INTEGER")
+                await _ensure_sqlite_column(conn, "platforms", "data_residency_zone", "VARCHAR(8)")
                 await _ensure_sqlite_column(
                     conn, "scan_results", "correction_tracking_json", "JSON"
                 )

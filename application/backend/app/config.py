@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     audit_engines: str = "scanners,agents"
     # Planification des audits (intervalle en minutes entre deux vérifications).
     scheduler_interval_minutes: int = 5
+    scheduler_enabled: bool = False
+    retention_days: int = 365
     frontend_base_url: str = "https://dede.techmentors.dev"
     # URL publique de l'API (badge SVG, CI). Par défaut : frontend + /api.
     api_public_url: str = ""

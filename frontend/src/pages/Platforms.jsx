@@ -124,7 +124,7 @@ export default function Platforms() {
       });
       setMessage(
         form.schedule_enabled
-          ? `Surveillance activée pour « ${platform.name} » (${form.schedule_interval === "monthly" ? "mensuelle" : "hebdomadaire"}).`
+          ? `Surveillance activée pour « ${platform.name} » (${form.schedule_interval === "monthly" ? "mensuelle" : form.schedule_interval === "daily" ? "quotidienne" : "hebdomadaire"}).`
           : `Surveillance désactivée pour « ${platform.name} ».`
       );
       setScheduleForms((prev) => {
@@ -524,6 +524,7 @@ export default function Platforms() {
                               }
                               disabled={busy}
                             >
+                              <option value="daily">Quotidienne</option>
                               <option value="weekly">Hebdomadaire</option>
                               <option value="monthly">Mensuelle</option>
                             </select>

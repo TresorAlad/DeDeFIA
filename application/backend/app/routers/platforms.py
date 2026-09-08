@@ -19,6 +19,7 @@ from app.schemas import (
     PlatformCiTokenOut,
     PlatformCiTokenStatus,
     PlatformCreate,
+    PlatformMonitoringUpdate,
     PlatformOut,
     PlatformScheduleUpdate,
     PlatformUpdate,
@@ -50,6 +51,10 @@ def _platform_out(platform: Platform) -> PlatformOut:
         has_ci_token=bool(platform.ci_token),
         ci_min_score=platform.ci_min_score,
         ci_block_critical=bool(platform.ci_block_critical),
+        baseline_audit_id=platform.baseline_audit_id,
+        webhook_url=platform.webhook_url,
+        alert_score_threshold=platform.alert_score_threshold,
+        data_residency_zone=platform.data_residency_zone,
     )
 
 
@@ -205,10 +210,10 @@ async def update_platform_schedule(
 
     if "schedule_interval" in data:
         interval = data["schedule_interval"]
-        if interval is not None and interval not in {"weekly", "monthly"}:
+        if interval is not None and interval not in {"daily", "weekly", "monthly"}:
             raise HTTPException(
                 status_code=400,
-                detail="Fréquence invalide. Valeurs possibles : weekly, monthly.",
+                detail="Frequence invalide. Valeurs possibles : daily, weekly, monthly.",
             )
         platform.schedule_interval = interval
 
@@ -376,6 +381,37 @@ async def update_platform_ci_settings(
         platform.ci_min_score = data["ci_min_score"]
     if "ci_block_critical" in data and data["ci_block_critical"] is not None:
         platform.ci_block_critical = bool(data["ci_block_critical"])
+    await db.commit()
+    await db.refresh(platform)
+    return _platform_out(platform)
+
+
+@router.patch("/{platform_id}/monitoring", response_model=PlatformOut)
+async def update_platform_monitoring(
+    platform_id: int,
+    payload: PlatformMonitoringUpdate,
+    db: AsyncSession = Depends(get_db),
+    user_id: int = Depends(get_current_user_id),
+):
+    platform = await _get_owned_platform(db, platform_id, user_id)
+    data = payload.model_dump(exclude_unset=True)
+    if not data:
+        raise HTTPException(status_code=400, detail="Aucune modification fournie.")
+    if "baseline_audit_id" in data:
+        baseline_id = data["baseline_audit_id"]
+        if baseline_id is not None:
+            audit = await db.get(Audit, baseline_id)
+            if audit is None or audit.platform_id != platform.id:
+                raise HTTPException(status_code=400, detail="Audit baseline invalide pour cette plateforme.")
+        platform.baseline_audit_id = baseline_id
+    if "webhook_url" in data:
+        platform.webhook_url = data["webhook_url"]
+    if "webhook_secret" in data:
+        platform.webhook_secret = data["webhook_secret"]
+    if "alert_score_threshold" in data:
+        platform.alert_score_threshold = data["alert_score_threshold"]
+    if "data_residency_zone" in data:
+        platform.data_residency_zone = data["data_residency_zone"]
     await db.commit()
     await db.refresh(platform)
     return _platform_out(platform)

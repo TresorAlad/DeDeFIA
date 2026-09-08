@@ -98,7 +98,55 @@ async def _send_audit_alerts(audit_id: int) -> None:
 
         await maybe_send_audit_alerts(audit_id)
     except Exception as exc:  # noqa: BLE001
-        print(f"[DEDE] Alertes e-mail ignorées (audit {audit_id}): {exc}")
+        print(f"[DEDE] Alertes e-mail ignorees (audit {audit_id}): {exc}")
+
+
+async def _send_audit_webhook(audit_id: int) -> None:
+    try:
+        from sqlalchemy.orm import joinedload
+
+        from app.db import SessionLocal
+        from app.models import Audit, Platform
+        from app.services.audit_diff import compute_audit_diff
+        from app.services.webhook_notifier import send_audit_webhook
+
+        async with SessionLocal() as db:
+            result = await db.execute(
+                select(Audit)
+                .options(joinedload(Audit.platform), joinedload(Audit.score))
+                .where(Audit.id == audit_id)
+            )
+            audit = result.unique().scalar_one_or_none()
+            if audit is None or not audit.platform:
+                return
+            platform: Platform = audit.platform
+            if not platform.webhook_url:
+                return
+            diff = compute_audit_diff(audit, None)
+            payload = {
+                "event": "audit.completed",
+                "audit_id": audit.id,
+                "platform_id": platform.id,
+                "domain": platform.domain,
+                "score": audit.score.global_score if audit.score else None,
+                "risk_level": audit.score.risk_level if audit.score else None,
+                "new_findings_count": len(diff.get("new_findings") or []),
+                "drift_signals": diff.get("drift_signals") or [],
+            }
+            send_audit_webhook(platform.webhook_url, platform.webhook_secret, payload)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[DEDE] Webhook ignore (audit {audit_id}): {exc}")
+
+
+async def _finalize_audit(audit_id: int) -> None:
+    await _send_audit_alerts(audit_id)
+    try:
+        from app.services.finding_lifecycle import sync_finding_records
+
+        await sync_finding_records(audit_id)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[DEDE] Sync findings ignore (audit {audit_id}): {exc}")
+    await _send_audit_webhook(audit_id)
 
 
 def _build_agents_score(vulns: list[Any]) -> dict[str, Any]:
@@ -379,7 +427,7 @@ async def _run_agents_audit(audit_id: int, progress: list[dict[str, Any]]) -> No
         audit.progress_json = progress
         await db.commit()
 
-    await _send_audit_alerts(audit_id)
+    await _finalize_audit(audit_id)
 
 
 async def _run_audit_async(audit_id: int) -> None:
@@ -422,10 +470,11 @@ async def _run_audit_async(audit_id: int) -> None:
             return
         domain = audit.platform.domain
         url = audit.platform.url
+        scan_profile = getattr(audit, "scan_profile", None) or "standard"
         audit.status = "running"
         audit.started_at = datetime.now(timezone.utc)
         audit.error_message = None
-        progress = mark_step(progress, "surface", "active", "Démarrage de l'analyse")
+        progress = mark_step(progress, "surface", "active", "Demarrage de l'analyse")
         audit.progress_json = progress
         await db.commit()
 
@@ -448,7 +497,13 @@ async def _run_audit_async(audit_id: int) -> None:
         if _is_cancelled_sync(audit_id):
             raise AuditCancelled()
 
-        job_id = await asyncio.to_thread(engine_client.start_scan, audit_id, domain, url)
+        job_id = await asyncio.to_thread(
+            engine_client.start_scan,
+            audit_id,
+            domain,
+            url,
+            scan_profile,
+        )
         raw = await asyncio.to_thread(
             engine_client.wait_scan,
             job_id,
@@ -534,4 +589,4 @@ async def _run_audit_async(audit_id: int) -> None:
         audit.progress_json = progress
         await db.commit()
 
-    await _send_audit_alerts(audit_id)
+    await _finalize_audit(audit_id)

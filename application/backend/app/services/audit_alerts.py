@@ -13,6 +13,7 @@ from app.services.audit_findings import (
     extract_findings,
     finding_key,
 )
+from app.services.drift_detector import detect_drift
 from app.services.email import send_audit_alert_email
 
 
@@ -53,7 +54,11 @@ def compare_audits(current: Audit, previous: Audit | None) -> list[str]:
         prev_val = prev_cats.get(label)
         cur_val = cur_cats.get(label)
         if prev_val is not None and cur_val is None:
-            reasons.append(f"La catégorie « {label} » n'est plus évaluée (était {round(prev_val)} %).")
+            reasons.append(f"La categorie « {label} » n'est plus evaluee (etait {round(prev_val)} %).")
+
+    if previous is not None:
+        for signal in detect_drift(current, previous):
+            reasons.append(signal.get("title") or "Signal de derive detecte.")
 
     return reasons
 
@@ -79,6 +84,22 @@ async def maybe_send_audit_alerts(audit_id: int) -> None:
             return
         if not platform.alerts_enabled or not owner.email_alerts_enabled:
             return
+
+        cur_score = current.score.global_score if current.score else None
+        if platform.alert_score_threshold is not None and cur_score is not None:
+            if cur_score < platform.alert_score_threshold:
+                reasons_threshold = [
+                    f"Score sous le seuil configure ({round(cur_score)} < {platform.alert_score_threshold})."
+                ]
+                send_audit_alert_email(
+                    to=owner.email,
+                    platform_name=platform.name,
+                    domain=platform.domain,
+                    audit_id=current.id,
+                    reasons=reasons_threshold,
+                    score=cur_score,
+                    previous_score=None,
+                )
 
         prev_result = await db.execute(
             select(Audit)
