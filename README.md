@@ -29,7 +29,7 @@ Les audits portent exclusivement sur des cibles publiques dont la propriété a 
 | **Agents IA** | Orchestration multi-agents avec graphe d'activité en direct |
 | **Rapport** | Score /100, catégories, recommandations détaillées, export PDF |
 | **Suivi** | Diff entre audits, suivi des corrections, badge public SVG |
-| **Automatisation** | Audits planifiés, gate CI GitHub Actions |
+| **Automatisation** | Audits planifiés, gate CI (API déployée) |
 | **Assistant** | Chatbot Mistral avec function calling sur le rapport |
 
 ---
@@ -197,17 +197,14 @@ Un guide interactif (OnboardingTour) accompagne la première utilisation du tabl
 | [application/agent-service/README.md](application/agent-service/README.md) | Microservice agents IA |
 | [docs/modele-ia.md](docs/modele-ia.md) | Modèles IA et paramètres |
 
-### Intégration CI GitHub Actions
+### CI GitHub Actions
 
-L'audit CI est **optionnel** : sans secrets configurés, le workflow s'ignore sans échec.
+À chaque push sur `main`, le workflow `.github/workflows/ci.yml` s'exécute **sans déploiement** :
 
-Quand votre API est déployée en ligne :
-
-```bash
-./scripts/setup_github_ci_secrets.sh https://votre-api.example.com 1 votre_jeton_ci
-```
-
-Secrets requis : `DEDE_API_URL`, `DEDE_PLATFORM_ID`, `DEDE_CI_TOKEN` (jeton généré dans l'interface DeDeFIA, plateforme vérifiée).
+- build du frontend (`npm run build`)
+- tests backend (SQLite local, données démo)
+- test du scoring scanners
+- tests agent-service (export ZIP)
 
 ---
 
