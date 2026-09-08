@@ -11,14 +11,25 @@ jobs:
   dede-security-audit:
     runs-on: ubuntu-latest
     timeout-minutes: 130
-    # Ne s execute que si les 3 secrets sont configures dans le depot GitHub.
-    if: >-
-      ${{ secrets.DEDE_API_URL != '' &&
-          secrets.DEDE_PLATFORM_ID != '' &&
-          secrets.DEDE_CI_TOKEN != '' }}
     steps:
+      - name: Verifier la configuration CI
+        id: config
+        env:
+          DEDE_API_URL: ${{ secrets.DEDE_API_URL }}
+          DEDE_PLATFORM_ID: ${{ secrets.DEDE_PLATFORM_ID }}
+          DEDE_CI_TOKEN: ${{ secrets.DEDE_CI_TOKEN }}
+        run: |
+          if [ -z "${DEDE_API_URL:-}" ] || [ -z "${DEDE_PLATFORM_ID:-}" ] || [ -z "${DEDE_CI_TOKEN:-}" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Audit CI ignore : secrets GitHub non configures."
+            echo "Lancez ./scripts/setup_github_ci_secrets.sh quand l API est en ligne."
+            exit 0
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
       - name: Lancer l audit CI
         id: start
+        if: steps.config.outputs.configured == 'true'
         env:
           DEDE_API_URL: ${{ secrets.DEDE_API_URL }}
           DEDE_PLATFORM_ID: ${{ secrets.DEDE_PLATFORM_ID }}
@@ -34,6 +45,7 @@ jobs:
           echo "audit_id=${audit_id}" >> "$GITHUB_OUTPUT"
 
       - name: Attendre le resultat et verifier les seuils
+        if: steps.config.outputs.configured == 'true'
         env:
           DEDE_API_URL: ${{ secrets.DEDE_API_URL }}
           DEDE_CI_TOKEN: ${{ secrets.DEDE_CI_TOKEN }}
@@ -59,16 +71,3 @@ jobs:
           done
           echo "Timeout : l audit n a pas termine dans le delai imparti."
           exit 1
-
-  ci-skipped-notice:
-    runs-on: ubuntu-latest
-    if: >-
-      ${{ secrets.DEDE_API_URL == '' ||
-          secrets.DEDE_PLATFORM_ID == '' ||
-          secrets.DEDE_CI_TOKEN == '' }}
-    steps:
-      - name: CI DeDeFIA inactif
-        run: |
-          echo "Audit CI ignore : secrets GitHub non configures."
-          echo "Configurez DEDE_API_URL, DEDE_PLATFORM_ID et DEDE_CI_TOKEN"
-          echo "ou lancez : ./scripts/setup_github_ci_secrets.sh"
