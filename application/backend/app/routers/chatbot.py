@@ -24,7 +24,7 @@ async def ask_chatbot(
 ):
     result = await db.execute(
         select(Audit)
-        .join(Platform)
+        .join(Audit.platform)
         .options(joinedload(Audit.scan_result), joinedload(Audit.score))
         .where(Audit.id == audit_id, platform_access_filter(user_id))
     )

@@ -31,7 +31,7 @@ async def get_dashboard_stats(
     # 2. Audits de l'utilisateur avec score et résultats
     audits_res = await db.execute(
         select(Audit)
-        .join(Platform)
+        .join(Audit.platform)
         .options(
             joinedload(Audit.score),
             joinedload(Audit.platform),
@@ -155,7 +155,7 @@ async def get_historique_stats(
     """Retourne la série temporelle des scores pour tracer la courbe d'évolution."""
     res = await db.execute(
         select(Audit)
-        .join(Platform)
+        .join(Audit.platform)
         .options(joinedload(Audit.score), joinedload(Audit.platform))
         .where(platform_access_filter(user_id), Audit.status == "completed")
         .order_by(Audit.created_at.asc())

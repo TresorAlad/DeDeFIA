@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 
-import { hide, onceVisible, revealSeries } from "../motion";
+import { ensureVisible, hide, onceVisible, revealSeries } from "../motion";
 
 /**
  * Fait apparaître en cascade les descendants d'un conteneur.
@@ -38,14 +38,33 @@ export default function useReveal({ delay = 0, selector = "[data-reveal]" } = {}
     }
   });
 
-  useEffect(() => {
-    return onceVisible(ref.current, () => {
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root) return undefined;
+
+    return onceVisible(root, () => {
       visible.current = true;
       const targets = pending.current;
       pending.current = [];
       if (targets.length) revealSeries(targets, { delay });
     });
-  }, [delay]);
+  }, [delay, selector]);
+
+  // Filet de sécurité : ne jamais laisser l'écran entièrement invisible.
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return undefined;
+
+    const timer = window.setTimeout(() => {
+      if (visible.current) return;
+      visible.current = true;
+      const stuck = [...root.querySelectorAll(selector)];
+      pending.current = [];
+      ensureVisible(stuck);
+    }, 1200);
+
+    return () => window.clearTimeout(timer);
+  }, [selector]);
 
   return ref;
 }

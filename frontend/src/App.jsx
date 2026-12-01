@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
@@ -21,12 +22,22 @@ import SessionGuard from "./components/SessionGuard";
 import { getToken, isIdleExpired, logoutDueToInactivity } from "./api/client";
 
 function PrivateRoute({ children }) {
-  if (!getToken()) {
+  const token = getToken();
+  const idle = Boolean(token && isIdleExpired());
+
+  useEffect(() => {
+    if (idle) logoutDueToInactivity();
+  }, [idle]);
+
+  if (!token) {
     return <Navigate to="/login" replace />;
   }
-  if (isIdleExpired()) {
-    logoutDueToInactivity();
-    return <Navigate to="/login?reason=idle" replace />;
+  if (idle) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background text-on-surface-variant">
+        Session expirée, redirection...
+      </div>
+    );
   }
   return <SessionGuard>{children}</SessionGuard>;
 }

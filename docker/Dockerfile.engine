@@ -1,6 +1,6 @@
 # Moteur scanners (Amass, Nuclei, naabu, httpx, SSL, en-tetes + IA).
 # Contexte de build : racine du depot DeDeFIA.
-FROM golang:1.22-bookworm AS go-tools
+FROM golang:1.26-bookworm AS go-tools
 RUN go install github.com/projectdiscovery/naabu/v2/cmd/naabu@latest \
     && go install github.com/projectdiscovery/httpx/cmd/httpx@latest
 

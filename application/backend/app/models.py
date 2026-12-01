@@ -121,7 +121,13 @@ class Platform(Base):
 
     owner: Mapped["User"] = relationship(back_populates="platforms")
     workspace: Mapped["Workspace | None"] = relationship(back_populates="platforms")
-    audits: Mapped[list["Audit"]] = relationship(back_populates="platform")
+    audits: Mapped[list["Audit"]] = relationship(
+        back_populates="platform",
+        foreign_keys="Audit.platform_id",
+    )
+    baseline_audit: Mapped["Audit | None"] = relationship(
+        foreign_keys=[baseline_audit_id],
+    )
 
 
 class Audit(Base):
@@ -148,7 +154,10 @@ class Audit(Base):
     retention_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
-    platform: Mapped["Platform"] = relationship(back_populates="audits")
+    platform: Mapped["Platform"] = relationship(
+        back_populates="audits",
+        foreign_keys="Audit.platform_id",
+    )
     scan_result: Mapped["ScanResult | None"] = relationship(back_populates="audit", uselist=False)
     score: Mapped["Score | None"] = relationship(back_populates="audit", uselist=False)
 

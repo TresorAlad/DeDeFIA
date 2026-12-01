@@ -4,32 +4,59 @@ const API_URL = import.meta.env.VITE_API_URL || "/api";
 export const IDLE_TIMEOUT_MS = 15 * 60 * 1000;
 const ACTIVITY_KEY = "dede_last_activity";
 
+function storageGet(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function storageSet(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* mode privé / stockage bloqué */
+  }
+}
+
+function storageRemove(key) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+}
+
 export function getToken() {
-  return localStorage.getItem("dede_token");
+  return storageGet("dede_token");
 }
 
 export function setToken(token) {
-  localStorage.setItem("dede_token", token);
+  storageSet("dede_token", token);
   touchActivity();
 }
 
 export function clearToken() {
-  localStorage.removeItem("dede_token");
-  localStorage.removeItem(ACTIVITY_KEY);
+  storageRemove("dede_token");
+  storageRemove(ACTIVITY_KEY);
 }
 
 export function touchActivity() {
-  localStorage.setItem(ACTIVITY_KEY, String(Date.now()));
+  storageSet(ACTIVITY_KEY, String(Date.now()));
 }
 
 export function getLastActivity() {
-  const raw = localStorage.getItem(ACTIVITY_KEY);
+  const raw = storageGet(ACTIVITY_KEY);
   return raw ? Number(raw) : 0;
 }
 
 export function isIdleExpired() {
   const last = getLastActivity();
-  if (!last) return true;
+  if (!last) {
+    if (getToken()) touchActivity();
+    return false;
+  }
   return Date.now() - last > IDLE_TIMEOUT_MS;
 }
 
@@ -63,7 +90,7 @@ function formatDetail(detail) {
 function applyRefreshedToken(response) {
   const refreshed = response.headers.get("X-Access-Token");
   if (refreshed) {
-    localStorage.setItem("dede_token", refreshed);
+    storageSet("dede_token", refreshed);
     touchActivity();
   } else if (getToken()) {
     touchActivity();

@@ -4,14 +4,17 @@ FROM python:3.12-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/srv/application
 
 WORKDIR /srv/backend
 
 COPY application/backend/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY application/ai/requirements.txt ./ai-requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt -r ai-requirements.txt
 
 COPY application/backend/app ./app
+COPY application/ai /srv/application/ai
 
 EXPOSE 8000
 

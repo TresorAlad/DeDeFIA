@@ -29,7 +29,7 @@ async def list_audits(
 ):
     result = await db.execute(
         select(Audit)
-        .join(Platform)
+        .join(Audit.platform)
         .options(joinedload(Audit.score))
         .where(platform_access_filter(user_id))
         .order_by(Audit.id.desc())
@@ -165,7 +165,7 @@ async def cancel_audit(
 ):
     result = await db.execute(
         select(Audit)
-        .join(Platform)
+        .join(Audit.platform)
         .options(joinedload(Audit.score))
         .where(Audit.id == audit_id, platform_access_filter(user_id))
     )
@@ -244,7 +244,7 @@ async def delete_audit(
 ):
     result = await db.execute(
         select(Audit)
-        .join(Platform)
+        .join(Audit.platform)
         .options(joinedload(Audit.score), joinedload(Audit.scan_result))
         .where(Audit.id == audit_id, platform_access_filter(user_id))
     )

@@ -50,6 +50,12 @@ function releaseStyles(targets) {
   });
 }
 
+/** Affiche immédiatement des éléments restés masqués (filet de sécurité UI). */
+export function ensureVisible(targets) {
+  if (!targets?.length) return;
+  releaseStyles(targets);
+}
+
 /**
  * Masque des éléments avant leur apparition.
  *
@@ -81,15 +87,20 @@ export function revealSeries(targets, { delay = 0, from = SHIFT } = {}) {
     releaseStyles(targets);
     return null;
   }
-  return animate(targets, {
-    opacity: [0, 1],
-    translateY: [from, 0],
-    scale: entryScale,
-    duration: DURATION.slow,
-    ease: EASE.out,
-    delay: stagger(STAGGER, { start: delay }),
-    onComplete: () => releaseStyles(targets),
-  });
+  try {
+    return animate(targets, {
+      opacity: [0, 1],
+      translateY: [from, 0],
+      scale: entryScale,
+      duration: DURATION.slow,
+      ease: EASE.out,
+      delay: stagger(STAGGER, { start: delay }),
+      onComplete: () => releaseStyles(targets),
+    });
+  } catch {
+    releaseStyles(targets);
+    return null;
+  }
 }
 
 /**

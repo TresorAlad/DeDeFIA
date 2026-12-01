@@ -48,7 +48,7 @@ def _audit_pdf_content_disposition(audit_id: int) -> str:
 async def _load_audit(audit_id: int, db: AsyncSession, user_id: int) -> Audit:
     result = await db.execute(
         select(Audit)
-        .join(Platform)
+        .join(Audit.platform)
         .options(
             joinedload(Audit.scan_result),
             joinedload(Audit.score),
@@ -257,7 +257,7 @@ async def get_report_diff(
     comparable_result = await db.execute(
         select(Audit)
         .options(joinedload(Audit.score))
-        .join(Platform)
+        .join(Audit.platform)
         .where(
             platform_access_filter(user_id),
             Audit.platform_id == current.platform_id,
@@ -280,7 +280,7 @@ async def get_report_diff(
             raise HTTPException(status_code=400, detail="Choisissez un audit différent.")
         prev_result = await db.execute(
             select(Audit)
-            .join(Platform)
+            .join(Audit.platform)
             .options(joinedload(Audit.score), joinedload(Audit.scan_result))
             .where(
                 Audit.id == previous_id,

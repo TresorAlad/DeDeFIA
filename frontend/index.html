@@ -3,6 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
     <meta
       name="description"
       content="ƉeƉeFIA - moteur d'audit de cybersécurité automatisé : cartographie de la surface exposée, détection de vulnérabilités et analyse par IA."
@@ -33,10 +36,69 @@
         } catch (e) {
           document.documentElement.classList.add("dark");
         }
+
+        window.__dedeDismissBoot = function () {
+          var el = document.getElementById("dede-boot");
+          if (el) el.remove();
+          if (window.__dedeBootTimer) clearTimeout(window.__dedeBootTimer);
+        };
+
+        window.__dedeShowBootError = function (message) {
+          var el = document.getElementById("dede-boot");
+          if (!el) return;
+          el.innerHTML =
+            '<div style="max-width:28rem;text-align:center;font-family:Inter,system-ui,sans-serif">' +
+            '<p style="margin:0 0 0.75rem;font-size:1.05rem;font-weight:600;color:#e8f0eb">Interface non chargée</p>' +
+            '<p style="margin:0 0 1rem;font-size:0.9rem;line-height:1.5;color:#9fb0a8">' +
+            message +
+            "</p>" +
+            '<button type="button" onclick="location.reload()" style="cursor:pointer;border:1px solid #3dd68c;background:#3dd68c;color:#0e1512;border-radius:6px;padding:0.55rem 1rem;font-weight:600">Recharger</button>' +
+            ' <a href="/login" style="margin-left:0.5rem;color:#7dd3a8">Connexion</a>' +
+            "</div>";
+        };
+
+        window.addEventListener(
+          "error",
+          function (event) {
+            var target = event.target;
+            if (target && target.tagName === "SCRIPT") {
+              window.__dedeShowBootError(
+                "Le fichier JavaScript n'a pas pu être chargé (cache obsolète ou build récent). Appuyez sur Ctrl+Shift+R pour vider le cache, puis rechargez."
+              );
+            }
+          },
+          true
+        );
+
+        window.__dedeBootTimer = setTimeout(function () {
+          var root = document.getElementById("root");
+          if (!root || root.childElementCount === 0) {
+            window.__dedeShowBootError(
+              "L'application met trop de temps à démarrer. Videz le cache du navigateur (Ctrl+Shift+R) ou ouvrez une fenêtre privée, puis reconnectez-vous."
+            );
+          }
+        }, 6000);
       })();
     </script>
   </head>
   <body>
+    <div
+      id="dede-boot"
+      style="
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #0e1512;
+        color: #9fb0a8;
+        font-family: Inter, system-ui, sans-serif;
+        font-size: 0.95rem;
+      "
+    >
+      Chargement de ƉeƉeFIA...
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

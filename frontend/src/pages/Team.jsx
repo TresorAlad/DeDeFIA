@@ -15,6 +15,16 @@ const ROLE_OPTIONS = [
   { value: "reader", label: "Lecteur", desc: "Consulte les rapports uniquement" },
 ];
 
+const PERM_LABELS = {
+  view_reports: "Consulter les rapports",
+  launch_audit: "Lancer un audit",
+  manage_platforms: "Gérer les plateformes",
+  manage_ci: "Gérer l'intégration CI",
+  manage_monitoring: "Gérer la surveillance",
+  manage_members: "Gérer les membres",
+  manage_workspace: "Gérer l'espace de travail",
+};
+
 function roleOptionsForActor(actorRole) {
   if (actorRole === "owner") {
     return [{ value: "owner", label: "Propriétaire", desc: "Accès complet" }, ...ROLE_OPTIONS];
@@ -29,7 +39,7 @@ function Feedback({ error, message }) {
   if (!error && !message) return null;
   return (
     <p
-      className={`mt-sm flex items-center gap-base rounded border px-sm py-base font-data-mono text-[12px] ${
+      className={`col-span-12 flex items-center gap-base rounded border px-sm py-base font-data-mono text-[12px] ${
         error
           ? "border-critical/30 bg-critical/10 text-critical"
           : "border-success/30 bg-success/10 text-success"
@@ -192,23 +202,20 @@ export default function Team() {
   if (loading) {
     return (
       <AppShell>
-        <div className="grid grid-cols-12 gap-sm">
-          <PageHeader title="Équipe" subtitle="Chargement..." />
-          <CardSkeleton className="col-span-12 lg:col-span-8" />
-        </div>
+        <PageHeader title="Équipe" subtitle="Chargement..." />
+        <CardSkeleton className="col-span-12 lg:col-span-8" />
       </AppShell>
     );
   }
 
   return (
     <AppShell>
-      <div className="grid grid-cols-12 gap-sm">
-        <PageHeader
-          title="Équipe"
-          subtitle="Gérez les membres, rôles et accès de votre espace de travail."
-        />
+      <PageHeader
+        title="Équipe"
+        subtitle="Gérez les membres, rôles et accès de votre espace de travail."
+      />
 
-        <Feedback error={error} message={message} />
+      <Feedback error={error} message={message} />
 
         <section className="col-span-12 rounded border border-outline-variant/30 bg-surface-container-low p-md lg:col-span-8">
           <h2 className="font-title-md text-title-md text-on-surface">Espace de travail</h2>
@@ -246,11 +253,11 @@ export default function Team() {
 
         <section className="col-span-12 rounded border border-outline-variant/30 bg-surface-container-low p-md lg:col-span-4">
           <h2 className="font-title-md text-title-md text-on-surface">Vos accès</h2>
-          <ul className="mt-sm space-y-xs text-[14px] text-on-surface-variant">
+          <ul className="mt-sm space-y-sm text-[14px] text-on-surface-variant">
             {(workspace?.permissions || user?.permissions || []).map((perm) => (
-              <li key={perm} className="flex items-center gap-xs">
-                <Icon name="check_circle" size={16} className="text-success" />
-                {perm.replaceAll("_", " ")}
+              <li key={perm} className="flex items-start gap-sm">
+                <Icon name="check_circle" size={16} className="mt-0.5 shrink-0 text-success" />
+                <span>{PERM_LABELS[perm] || perm.replaceAll("_", " ")}</span>
               </li>
             ))}
           </ul>
@@ -419,12 +426,11 @@ export default function Team() {
           </section>
         )}
 
-        <p className="col-span-12 text-[13px] text-on-surface-variant">
-          <Link to="/profile" className="text-primary hover:underline">
-            Retour au profil
-          </Link>
-        </p>
-      </div>
+      <p className="col-span-12 text-[13px] text-on-surface-variant">
+        <Link to="/profile" className="text-primary hover:underline">
+          Retour au profil
+        </Link>
+      </p>
 
       <ConfirmDialog
         open={Boolean(memberToRemove)}
