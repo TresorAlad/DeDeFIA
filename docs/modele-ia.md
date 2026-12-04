@@ -1,11 +1,6 @@
-# Livrable - Modèles d'intelligence artificielle utilisés par ƉEƉE
+# Modèles d'intelligence artificielle
 
-**Projet :** ƉEƉE (Diagnostic et Évaluation de la Défense Exposée)  
-**Objet :** Description des modèles d'IA intégrés à la plateforme  
-**Périmètre :** Analyse de rapports, chatbot, audits multi-agents  
-**Date :** août 2026
-
----
+Description des modèles d'IA intégrés à DeDeFIA (ƉEƉE) : analyse de rapports, chatbot et audits multi-agents.
 
 ## 1. Synthèse
 

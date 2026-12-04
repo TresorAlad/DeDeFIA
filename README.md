@@ -2,9 +2,13 @@
 
 **Diagnostic et Évaluation de la Défense Exposée**
 
-Plateforme d'audit cybersécurité web qui combine scans automatiques, agents IA orchestrés et rapports actionnables en français. Conçue pour les organisations qui n'ont pas d'équipe SOC dédiée.
+Plateforme open source d'audit cybersécurité web qui combine scans automatiques, agents IA orchestrés et rapports actionnables en français. Conçue pour les organisations qui n'ont pas d'équipe SOC dédiée.
 
-**Dépôt officiel :** [github.com/TresorAlad/DeDeFIA](https://github.com/TresorAlad/DeDeFIA)
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-teal)](https://tresoralad.github.io/DeDeFIA/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**Site & documentation :** [tresoralad.github.io/DeDeFIA](https://tresoralad.github.io/DeDeFIA/)  
+**Dépôt :** [github.com/TresorAlad/DeDeFIA](https://github.com/TresorAlad/DeDeFIA)
 
 ---
 
@@ -189,16 +193,32 @@ Un guide interactif (OnboardingTour) accompagne la première utilisation du tabl
 
 ## Documentation
 
+Documentation complète (workflow, architecture, installation, API, IA) :
+
+**https://tresoralad.github.io/DeDeFIA/**
+
 | Document | Description |
 |----------|-------------|
+| [Site docs](https://tresoralad.github.io/DeDeFIA/) | Accueil, workflow, guides |
 | [README-docker.md](README-docker.md) | Stack Docker et connexion dede-agent |
 | [application/README.md](application/README.md) | API, scanners, configuration |
 | [frontend/README.md](frontend/README.md) | Interface React |
 | [application/agent-service/README.md](application/agent-service/README.md) | Microservice agents IA |
-| [docs/modele-ia.md](docs/modele-ia.md) | Modèles IA et paramètres |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Guide de contribution |
+
+Pour prévisualiser / publier le site :
+
+```bash
+python3 -m venv .venv-docs
+.venv-docs/bin/pip install -r requirements-docs.txt
+.venv-docs/bin/mkdocs serve          # local
+./scripts/deploy-docs.sh             # pousse la branche gh-pages
+```
+
+Sur GitHub : **Settings → Pages → Deploy from a branch → `gh-pages` / root**.
 
 ---
 
 ## Licence
 
-Projet en cours de développement. Consultez le dépôt pour les conditions d'utilisation.
+Distribué sous licence [MIT](LICENSE).

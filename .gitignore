@@ -1,4 +1,4 @@
-# GitHub Actions (workflows locaux uniquement, non pousses)
+# GitHub Actions désactivé (compte Actions bloqué / facturation)
 .github/
 
 # Environnement / secrets (ne jamais committer)
@@ -35,6 +35,10 @@ npm-debug.log*
 .DS_Store
 *.swp
 Thumbs.db
+
+# Site documentation (MkDocs)
+site/
+.venv-docs/
 
 # Outils / scans locaux
 application/scanners/output/
